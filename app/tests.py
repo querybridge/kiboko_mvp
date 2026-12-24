@@ -84,3 +84,28 @@ class PerformanceTargetTests(TestCase):
         resp = self.client.get(f'/app/goals/?company={self.co.id}&vertical={self.bu.id}')
         self.assertContains(resp, 'Close Rate &amp; AOV Goals')
         self.assertContains(resp, 'Blank = 12-month avg, $200.00')
+
+
+class HelpDataSourcesTests(TestCase):
+    """The Help page explains how each data source counts visitors and channels,
+    matching what the integrations actually do."""
+
+    def test_help_explains_source_differences(self):
+        user = User.objects.create_user('h', 'h@acme.test', 'pw')
+        self.client.force_login(user)
+        resp = self.client.get('/app/help/')
+        self.assertEqual(resp.status_code, 200)
+        for text in ('id="data-sources"', 'sessionDefaultChannelGroup', 'first acquired the user',
+                     'Standard credits that visit and sale to', 'Estimated metrics on uploaded daily totals',
+                     'What Kiboko does not see'):
+            self.assertContains(resp, text)
+
+    def test_help_matches_the_integrations(self):
+        # The page names the exact GA4 dimension and BigQuery field the code uses.
+        from app.integrations import bigquery, metrics
+        self.assertEqual(metrics.DIMENSION_CHANNEL, 'sessionDefaultChannelGroup')
+        self.assertIn('traffic_source', bigquery._TS_SOURCE)
+        # Premium period totals add up daily rows (so Visitors sums daily users).
+        import inspect
+        from app.integrations import ga4_dashboard
+        self.assertIn('_daily_totals', inspect.getsource(ga4_dashboard._bq_period_totals))
