@@ -447,6 +447,15 @@ class ObjectiveIsolation(IsolationBase):
         names = sorted(Objective.objects.filter(company=self.co_a).values_list('name', flat=True))
         self.assertEqual(names, sorted(n for n, _ in DEFAULT_OBJECTIVES))
 
+    def test_default_objectives_receiver_is_held_strongly(self):
+        # The receiver is defined inside StrategyConfig.ready(); a weak reference
+        # would keep it alive only while something else happens to hold it.
+        import weakref
+        from django.db.models.signals import post_save
+        refs = [r[1] for r in post_save.receivers if r[0][0] == 'strategy.company_default_objectives']
+        self.assertEqual(len(refs), 1)
+        self.assertNotIsInstance(refs[0], weakref.ReferenceType)
+
     def test_objectives_page_shows_only_own_company(self):
         self.login_a()
         resp = self.client.get('/app/objectives/', {'company': self.co_b.id})
