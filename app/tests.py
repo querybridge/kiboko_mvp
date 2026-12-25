@@ -84,3 +84,13 @@ class PerformanceTargetTests(TestCase):
         resp = self.client.get(f'/app/goals/?company={self.co.id}&vertical={self.bu.id}')
         self.assertContains(resp, 'Close Rate &amp; AOV Goals')
         self.assertContains(resp, 'Blank = 12-month avg, $200.00')
+
+
+class HelpRealizedPerformanceTests(TestCase):
+    def test_help_explains_lmdi_is_descriptive(self):
+        user = User.objects.create_user('hr', 'hr@acme.test', 'pw')
+        self.client.force_login(user)
+        resp = self.client.get('/app/help/')
+        self.assertContains(resp, 'id="realized-performance"')
+        self.assertContains(resp, 'it does not prove the project')
+        self.assertContains(resp, 'counterfactual')

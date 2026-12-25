@@ -1222,6 +1222,23 @@ def baseline_daily_for_bu(request, business_unit, days, end=None):
         return None
 
 
+def verdict_sentence(verdict, share):
+    """Descriptive sentence for a Realized Performance verdict. LMDI shows how much
+    of the observed change came through each driver, not that the project caused
+    it, so no wording claims the project worked."""
+    pct = f"{max(share or 0, 0) * 100:.0f}%"
+    return {
+        'meaningful': (f"Sales increased, and this project's targeted driver accounted for {pct} of the "
+                       "observed change. This does not establish that the project caused the improvement."),
+        'short': (f"Sales increased, and this project's targeted driver accounted for {pct} of the "
+                  "observed change, but the driver moved well short of plan. This does not establish "
+                  "that the project caused the improvement."),
+        'not_mainly': (f"Sales increased mostly through other drivers; this project's targeted driver "
+                       f"accounted for {pct} of the observed change."),
+        'offset': "The targeted driver improved, but other drivers offset it, so overall sales didn't grow.",
+    }.get(verdict, "The result is mixed — see the breakdown below.")
+
+
 def realized_perf_for_project(request, project, measure_days=30):
     """Post-launch realized performance for a completed project, or a status dict.
     Compares the project's targeted lever + sales over a post-ramp measurement
@@ -1309,7 +1326,9 @@ def realized_perf_for_project(request, project, measure_days=30):
     rp['pre_avg_disp'] = _usd_fin(before['sales'] / measure_days)
     rp['post_avg_disp'] = _usd_fin(after['sales'] / measure_days)
 
-    # Plain-English one-liner anyone can read to tell if the project worked.
+    # Plain-English one-liner. LMDI is descriptive: it says how much of the observed
+    # change came through each driver, not that the project caused it, so the
+    # wording describes drivers and never claims the project worked.
     delta = rp['delta']
     verb = 'rose' if delta > 0 else ('fell' if delta < 0 else 'held flat')
     mag = f"${abs(round(delta)):,}"
@@ -1318,12 +1337,7 @@ def realized_perf_for_project(request, project, measure_days=30):
     if annual > 0:
         window_proj = round(annual / 365.0 * measure_days)
         summary += f", vs a projected gain of ${window_proj:,}"
-    summary += '. ' + {
-        'meaningful': "This project drove the gain — it worked.",
-        'short': "This project drove the gain, but fell well short of its plan.",
-        'not_mainly': "The gain came mostly from other levers, not this project.",
-        'offset': "The targeted lever improved, but other levers offset it, so overall sales didn't grow.",
-    }.get(rp['verdict'], "The result is mixed — see the breakdown below.")
+    summary += '. ' + verdict_sentence(rp['verdict'], rp['share'])
     if rp.get('attainment') is not None and planned:
         summary += (f" Its lever moved {rp['actual_lever_pct'] * 100:+.1f}% against a planned "
                     f"{planned * 100:+.1f}% ({max(rp['attainment'], 0) * 100:.0f}% of plan).")
