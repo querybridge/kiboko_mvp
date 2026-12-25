@@ -278,6 +278,86 @@
           </div>
         </div>
 
+        <!-- Where the numbers come from -->
+        <div class="x_panel" id="data-sources">
+          <div class="x_title">
+            <h2>Where the Numbers Come From</h2>
+            <div class="clearfix"></div>
+          </div>
+          <div class="x_content help-section">
+            <p>Kiboko reads one of three data sources for each Business Unit. The same store can
+              show slightly different numbers depending on which one is active, because each
+              source counts people and channels its own way. Kiboko does not blend or adjust
+              them to match.</p>
+            <table class="dict-table">
+              <thead><tr><th>Source</th><th>What it is</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Standard: GA4 Data API</strong></td>
+                  <td>GA4's own reports, requested on your behalf (read-only access). These are the
+                    same aggregated reports you see in GA4, so GA4's reporting rules apply:
+                    long ranges can be sampled, small rows can be withheld (thresholding), and
+                    depending on your property's settings the reports can include
+                    <em>modeled</em> data, for example estimates GA4 adds when visitors decline
+                    cookies.</td></tr>
+                <tr><td><strong>Premium: GA4 BigQuery export</strong></td>
+                  <td>The raw event log GA4 exports to your BigQuery project. Kiboko counts the
+                    events itself. It contains only <em>observed</em> events, so totals are not
+                    sampled and include no GA4 modeling, but they can be lower than GA4's
+                    reports when consent is declined.</td></tr>
+                <tr><td><strong>Uploaded daily totals</strong></td>
+                  <td>One row per day of revenue, visits, visitors, carts, orders and units
+                    (used before GA4 is connected, and in demos). Only these six counts are real;
+                    see <em>Estimated metrics</em> below.</td></tr>
+              </tbody>
+            </table>
+
+            <h4>Visitors</h4>
+            <ul>
+              <li><strong>Standard:</strong> a period's Visitors is GA4's count of unique users for the
+                whole period (per property). Someone who visits on three different days counts once.</li>
+              <li><strong>Premium and uploaded daily totals:</strong> Visitors adds up each day's users,
+                so the same person visiting on three days counts three times. Visits per Visitor is
+                lower on these sources for the same reason.</li>
+              <li><strong>Impact Estimator:</strong> on every source, a lever's current level uses average
+                daily visitors, so a 90-day baseline and a 7-day week are on the same scale.</li>
+            </ul>
+
+            <h4>Channels (Organic, Paid, Direct and so on)</h4>
+            <ul>
+              <li><strong>Standard</strong> groups traffic by <em>session</em> channel
+                (GA4's <code>sessionDefaultChannelGroup</code>): each visit is credited to the channel
+                that brought that visit.</li>
+              <li><strong>Premium</strong> groups by the channel that <em>first acquired the user</em>
+                (GA4's first-visit <code>traffic_source</code>): every later visit and purchase stays
+                with the channel that first brought the person.</li>
+              <li><strong>Example:</strong> a shopper first arrives from a paid search ad, comes back a
+                week later from an email and buys. Standard credits that visit and sale to
+                <em>Email</em>; Premium credits it to <em>Paid</em>.</li>
+              <li>Neither split measures what a channel <em>caused</em>. Both show where tracked
+                visits came from, not the incremental sales a channel added.</li>
+            </ul>
+
+            <h4>Estimated metrics on uploaded daily totals</h4>
+            <p>Uploaded daily totals carry no engagement data. On that source, Bounce Rate, Visit
+              Duration, Pages per Visit, product and category page views, cart, checkout and
+              billing views are <strong>estimates</strong> scaled from the period's cart creation rate,
+              not measurements. Use them for direction only. The Core Six levers, Close Rate,
+              Average Order Value and sales are calculated from the real counts.</p>
+
+            <h4>To-date periods</h4>
+            <p>On the GA4 sources, "to date" periods run through yesterday, because GA4's daily
+              data is complete only after the day ends.</p>
+
+            <h4>What Kiboko does not see</h4>
+            <p>Kiboko sees what happens on your site. It does not see marketing that happens
+              elsewhere without a click, such as an AI answer or a search result a shopper reads but
+              doesn't click. If that shopper later visits, Kiboko sees the visit (often as
+              <em>Direct</em>), not what prompted it. Kiboko also doesn't read advertising spend,
+              platform-reported results, Search Console or marketing mix model results. Changes in
+              those areas show up in Kiboko only as later changes in on-site traffic and sales.</p>
+          </div>
+        </div>
+
         <!-- Add a Project -->
         <div class="x_panel">
           <div class="x_title">
