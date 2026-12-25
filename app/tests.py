@@ -133,3 +133,13 @@ class HelpDataSourcesTests(TestCase):
         import inspect
         from app.integrations import ga4_dashboard
         self.assertIn('_daily_totals', inspect.getsource(ga4_dashboard._bq_period_totals))
+
+
+class HelpRealizedPerformanceTests(TestCase):
+    def test_help_explains_lmdi_is_descriptive(self):
+        user = User.objects.create_user('hr', 'hr@acme.test', 'pw')
+        self.client.force_login(user)
+        resp = self.client.get('/app/help/')
+        self.assertContains(resp, 'id="realized-performance"')
+        self.assertContains(resp, 'it does not prove the project')
+        self.assertContains(resp, 'counterfactual')

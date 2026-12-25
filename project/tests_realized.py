@@ -27,3 +27,26 @@ class RealizedVerdictTests(SimpleTestCase):
         r = self.verdict(None)
         self.assertEqual(r['verdict'], 'meaningful')
         self.assertIsNone(r['attainment'])
+
+
+class VerdictWordingTests(SimpleTestCase):
+    """The verdict text describes drivers (LMDI is descriptive) and never claims
+    the project caused or 'worked' (HIP-DR-010)."""
+
+    def test_positive_verdict_is_descriptive_with_the_share(self):
+        from app.integrations.ga4_dashboard import verdict_sentence
+        r = impact.realized_performance(BEFORE, AFTER, 'cart_completion', planned_pct=0.10)
+        text = verdict_sentence(r['verdict'], r['share'])
+        self.assertIn(f"accounted for {round(r['share'] * 100)}% of the observed change", text)
+        self.assertIn('does not establish that the project caused', text)
+
+    def test_no_verdict_claims_causation(self):
+        from app.integrations.ga4_dashboard import verdict_sentence
+        for verdict in ('meaningful', 'short', 'not_mainly', 'offset', 'mixed'):
+            text = verdict_sentence(verdict, 0.6).lower()
+            for phrase in ('it worked', 'drove the gain', 'not this project'):
+                self.assertNotIn(phrase, text, verdict)
+
+    def test_verdict_logic_is_unchanged(self):
+        self.assertEqual(impact.realized_performance(BEFORE, AFTER, 'cart_completion', planned_pct=0.10)['verdict'],
+                         'meaningful')
