@@ -89,3 +89,22 @@ class PerformanceTargetTests(TestCase):
         resp = self.client.get(f'/app/goals/?company={self.co.id}&vertical={self.bu.id}')
         self.assertContains(resp, 'Close Rate &amp; AOV Goals')
         self.assertContains(resp, 'Blank = 12-month avg, $200.00')
+
+
+class DashboardPlaceholderTests(TestCase):
+    """The desktop Dashboard must not serve the old static placeholder panels
+    (fixed revenue and objective numbers that were the same for every company)."""
+
+    def test_placeholder_panels_are_not_served_and_real_panels_are(self):
+        org = Organization.objects.create(name='Acme', slug='acme', billing_exempt=True, plan_status='active')
+        co = Company.objects.create(organization=org, name='Acme', slug='acme')
+        BusinessUnit.objects.create(name='Lighting', company=co)
+        user = User.objects.create_user('lead', 'lead@acme.test', 'pw')
+        CompanyMembership.objects.create(company=co, user=user, role='admin')
+        self.client.force_login(user)
+        resp = self.client.get('/app/')
+        self.assertEqual(resp.status_code, 200)
+        for placeholder in ('Forecasted Miss', 'YE Forecast', 'Purchase Frequency', '3 Core Objectives', '475.50'):
+            self.assertNotContains(resp, placeholder)
+        for panel in ('revenueChart-panel', 'performance-panel', 'initiatives-panel'):
+            self.assertContains(resp, panel)
