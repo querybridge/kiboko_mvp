@@ -14,4 +14,7 @@ class StrategyConfig(AppConfig):
                 from strategy.models import seed_default_objectives
                 seed_default_objectives(instance)
 
-        post_save.connect(company_created, sender=Company, dispatch_uid='strategy.company_default_objectives')
+        # weak=False: company_created is local to ready(), so a weak reference
+        # would leave it alive only by accident of whatever else holds it.
+        post_save.connect(company_created, sender=Company, weak=False,
+                          dispatch_uid='strategy.company_default_objectives')
