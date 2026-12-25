@@ -49,15 +49,20 @@ class PerformanceTargetTests(TestCase):
         self.assertAlmostEqual(cards['close_rate']['delta_goal'], (0.02 - 0.025) / 0.025)
 
     def test_company_rollup_needs_goals_on_every_unit(self):
-        RateGoal.objects.create(vertical=self.bu, year=self.today.year, aov=Decimal('250'), close_rate=Decimal('0.025'))
+        # Rate goals are per year, and in December next month is next year, so set
+        # them for both years the current and next-month cards read.
+        nm = (self.today.replace(day=1) + datetime.timedelta(days=32)).replace(day=1)
+        years = sorted({self.today.year, nm.year})
+        for y in years:
+            RateGoal.objects.create(vertical=self.bu, year=y, aov=Decimal('250'), close_rate=Decimal('0.025'))
         self.assertEqual(self._cards()['aov']['goal_label'], 'vs 12-mo avg')     # Patio has none
-        RateGoal.objects.create(vertical=self.bu2, year=self.today.year, aov=Decimal('100'), close_rate=Decimal('0.05'))
+        for y in years:
+            RateGoal.objects.create(vertical=self.bu2, year=y, aov=Decimal('100'), close_rate=Decimal('0.05'))
         cards = self._cards()
         self.assertEqual(cards['aov']['goal_label'], 'vs Goal')
         # No budgets next month: units weigh equally, AOV = sales / orders = 2 / (1/250 + 1/100).
         self.assertAlmostEqual(self._cards(period='nmo')['aov']['value'], 2 / (1 / 250 + 1 / 100))
         # Budget only in Lighting: Patio adds no orders, so the roll-up is Lighting's goal.
-        nm = (self.today.replace(day=1) + datetime.timedelta(days=32)).replace(day=1)
         MonthlyGoal.objects.create(month=nm, vertical=self.bu, budget=Decimal('31000'))
         self.assertAlmostEqual(self._cards(period='nmo')['aov']['value'], 250.0)
 

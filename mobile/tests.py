@@ -150,7 +150,14 @@ class PageTests(MobileBase):
         self.assertEqual(Project.objects.get(pk=p.pk).status, 'On Deck')
 
     def test_gap_closers_rank_by_value_this_period(self):
-        from mobile.views import _forecast
+        from datetime import date
+        from unittest import mock
+        # Pinned to mid-year: go-lives 20 days out must land inside "this year"
+        # (late in December they fall into next year and add nothing).
+        with mock.patch('django.utils.timezone.localdate', return_value=date(timezone.localdate().year, 6, 15)):
+            self._gap_closers_rank_by_value_this_period()
+
+    def _gap_closers_rank_by_value_this_period(self):
         from app.models import MonthlyGoal
         today = timezone.localdate()
         MonthlyGoal.objects.create(vertical=self.bu, month=today.replace(day=1), budget=1_000_000)
