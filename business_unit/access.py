@@ -139,6 +139,8 @@ def plan_tier(user):
     if user.is_superuser:
         return 'enterprise'
     org = _effective_org(user)
+    if org is None and not user.company_memberships.exists():
+        return 'standard'                        # no tenancy at all (e.g. a new Google sign-in): no paid tier
     if org is None or org.is_platform_demo:
         return 'enterprise'
     plan = getattr(org, 'plan', None)

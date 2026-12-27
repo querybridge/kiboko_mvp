@@ -2062,10 +2062,13 @@ def data_connection(request):
         selected = request.POST.getlist('property_ids')
         if selected:
             summary = provisioning.import_hierarchy(request.user, hierarchy, selected)
-            messages.success(
-                request,
-                f"Imported {summary['verticals']} property(ies) and "
-                f"{summary['websites']} website(s) across {summary['companies']} company(ies).")
+            if summary['companies']:
+                messages.success(
+                    request,
+                    f"Imported {summary['verticals']} property(ies) and "
+                    f"{summary['websites']} website(s) across {summary['companies']} company(ies).")
+            for name, reason in summary['skipped']:
+                messages.warning(request, f'Not imported: {name} ({reason}). Ask your Kiboko administrator.')
         else:
             messages.info(request, 'No properties selected.')
         return redirect('app:data_connection')
@@ -2813,6 +2816,24 @@ def score_queue(request):
     return projects
 
 
+def _safe_back(request, default):
+    """Where to send the user back to: the posted `next` if it is a Kiboko URL
+    name (e.g. 'app:insights') or a path on this site, else `default`."""
+    from django.urls import NoReverseMatch, reverse
+    from django.utils.http import url_has_allowed_host_and_scheme
+    nxt = request.POST.get('next') or ''
+    if nxt and '/' not in nxt and ':' in nxt:
+        try:
+            reverse(nxt)
+            return nxt
+        except NoReverseMatch:
+            return default
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()},
+                                               require_https=request.is_secure()):
+        return nxt
+    return default
+
+
 @login_required
 def feedback(request):
     """Send user feedback to the configured address via SendGrid. If SendGrid
@@ -2822,7 +2843,7 @@ def feedback(request):
         return redirect('app:analytics_grow_sales')
     from business_unit import email as mail
     from business_unit.models import IntegrationSettings
-    back = request.POST.get('next') or 'app:analytics_grow_sales'
+    back = _safe_back(request, 'app:analytics_grow_sales')
     msg = (request.POST.get('message') or '').strip()
     if not msg:
         messages.error(request, 'Please enter your feedback before sending.')
@@ -2906,7 +2927,7 @@ def insights_add_project(request):
     if bu is None:
         messages.error(request, 'Choose a business unit for this project. Each unit has its '
                                 'own data and performance, so projects are added per unit.')
-        return redirect(request.POST.get('next') or 'app:insights')
+        return redirect(_safe_back(request, 'app:insights'))
     kw = I.objective_keyword(rec.metric)
     objective = (Objective.objects.filter(company=bu.company, name__icontains=kw).first()
                  if kw else None)
@@ -2922,7 +2943,7 @@ def insights_add_project(request):
         messages.warning(request, format_html(
             '“{}” is already in <a href="{}">Project Prioritization</a> — not added again.',
             dup.name, reverse('project:approve_projects')))
-        return redirect(request.POST.get('next') or 'app:insights')
+        return redirect(_safe_back(request, 'app:insights'))
 
     # User Story and Definition of Done are left blank — the owner writes a proper
     # story (correct format) and real acceptance criteria when completing the entry
@@ -2946,4 +2967,4 @@ def insights_add_project(request):
         'Added to Project Prioritization: “{}” is in <a href="{}">intake</a> awaiting '
         'business-unit approval before it can be scored.',
         p.name, reverse('project:approve_projects')))
-    return redirect(request.POST.get('next') or 'app:insights')
+    return redirect(_safe_back(request, 'app:insights'))

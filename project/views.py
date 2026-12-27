@@ -404,8 +404,7 @@ def add_action(request, project_id):
 @login_required
 def project_edit(request, project_id):
     project = _project_or_404(request, project_id, edit=True)
-    next_url = (request.POST.get('next') or request.GET.get('next')
-                or reverse('project:project_detail', kwargs={'project_id': project.id}))
+    next_url = _safe_next(request, reverse('project:project_detail', kwargs={'project_id': project.id}))
     edit_company_id = (project.vertical.company_id if project.vertical_id and project.vertical
                        else _get_company_id(request))
     if request.method == 'POST':
@@ -437,7 +436,7 @@ def project_edit(request, project_id):
 @login_required
 def add_comment_to_project(request, project_id):
     project = _project_or_404(request, project_id, edit=True)
-    next = request.POST.get('next', '/')
+    next = _safe_next(request, '/')
     if request.method == 'POST':
         text = (request.POST.get('text') or '').strip()
         if text:
