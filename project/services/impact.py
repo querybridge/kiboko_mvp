@@ -44,8 +44,18 @@ CAPABILITY_KEYS = list(CAPABILITY)
 # Effort t-shirt size -> cost proxy (score divisor).
 LOE_COST = {'XXS': 0.5, 'XS': 0.7, 'S': 1.0, 'M': 1.4, 'L': 2.0, 'XL': 2.8, 'XXL': 3.6}
 
-DAYS_IN_YEAR = 365
 DEFAULT_MARGIN = 0.35
+
+
+def days_in_year(year_end):
+    """Days in the 12 months ending `year_end`: 366 when they include a Feb 29
+    (Dec 31, 2028 -> 366), else 365. Realization and ongoing-cost prorating
+    divide by this, so a leap year is not counted as 365 days."""
+    try:
+        prev = year_end.replace(year=year_end.year - 1)
+    except ValueError:                       # year_end is Feb 29
+        prev = year_end.replace(year=year_end.year - 1, day=28)
+    return (year_end - prev).days
 
 # Minimum weekly history needed before the plausibility gauge is meaningful.
 PLAUSIBILITY_MIN_WEEKS = 3
@@ -96,10 +106,11 @@ def _perday_levers(recs):
     return levers_from_metrics(_metrics_from_fund(perday))
 
 
-def baselines_from_daily(daily, window_days):
+def baselines_from_daily(daily, window_days, year_end=None):
     """Turn {'YYYY-MM-DD': fundamentals} into estimator baselines:
       levels     -- {lever: current level} over the last `window_days`
-      s0_annual  -- annualized sales from that window
+      s0_annual  -- annualized sales from that window: average daily sales x the
+                    days in the fiscal year being scored (366 in a leap year)
       weekly     -- {lever: [weekly levels, oldest->newest]} for plausibility
       window_days-- actual days used
     Returns None if there's no data."""
@@ -110,7 +121,8 @@ def baselines_from_daily(daily, window_days):
     win = recs[-window_days:] if window_days else recs
     ndays = len(win) or 1
     levers = _perday_levers(win)                          # per-day baseline levels
-    s0_annual = (_sum_fund(win)['sales'] / ndays) * DAYS_IN_YEAR
+    year_end = year_end or date(timezone.localdate().year, 12, 31)
+    s0_annual = (_sum_fund(win)['sales'] / ndays) * days_in_year(year_end)
 
     # 7-day buckets aligned to the most recent day, up to 52 weeks, oldest->newest.
     weeks, i = [], len(recs)
@@ -223,7 +235,7 @@ def realized_fraction(launch, ramp_days, today=None, year_end=None):
     while d <= year_end:
         total += min(1.0, max(0, (d - launch).days) / ramp)
         d += timedelta(days=1)
-    return total / DAYS_IN_YEAR
+    return total / days_in_year(year_end)
 
 
 def ramp_factor(launch, ramp_days, day):
@@ -247,11 +259,13 @@ def expected_attainment(project):
 
 def forecast_daily_value(project, day):
     """A project's expected sales lift on `day`, for the forecast: its annual
-    value / 365, ramped from go-live and discounted by expected attainment, so a
-    launch never counts in full on day one or at face value."""
+    value spread over the days of that calendar year (366 in a leap year), ramped
+    from go-live and discounted by expected attainment, so a launch never counts
+    in full on day one or at face value, and a fully ramped year adds exactly the
+    annual value x attainment, matching the score."""
     if not project.value:
         return 0.0
-    return (float(project.value) / DAYS_IN_YEAR
+    return (float(project.value) / days_in_year(date(day.year, 12, 31))
             * ramp_factor(project.target_completion, project.ramp_days, day)
             * expected_attainment(project))
 
@@ -323,7 +337,7 @@ def months_live_this_year(launch, today=None, year_end=None):
     start = max(launch or today, today)
     if start > year_end:
         return 0.0
-    return ((year_end - start).days + 1) / (DAYS_IN_YEAR / 12.0)
+    return ((year_end - start).days + 1) / (days_in_year(year_end) / 12.0)
 
 
 def expense_costs(direct_expense, expense_type='one_time', launch=None, today=None):
