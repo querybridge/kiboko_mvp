@@ -1335,7 +1335,8 @@ def realized_perf_for_project(request, project, measure_days=30):
     summary = f"Sales {verb} {mag} in the {measure_days} days after launch"
     annual = float(getattr(project, 'value', 0) or 0)
     if annual > 0:
-        window_proj = round(annual / 365.0 * measure_days)
+        window_proj = round(sum(annual / impact.days_in_year(datetime.date(d.year, 12, 31))
+                                for d in (post[0] + datetime.timedelta(days=i) for i in range(measure_days))))
         summary += f", vs a projected gain of ${window_proj:,}"
     summary += '. ' + verdict_sentence(rp['verdict'], rp['share'])
     if rp.get('attainment') is not None and planned:
