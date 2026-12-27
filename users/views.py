@@ -183,10 +183,17 @@ def get_started(request):
                 errors.append('Enter your first and last name.')
             if not form['company']:
                 errors.append('Enter your company name.')
-            if len(password) < 8:
-                errors.append('Choose a password of at least 8 characters.')
-            elif password != confirm:
+            if password != confirm:
                 errors.append('The passwords do not match.')
+            else:
+                # Django's configured validators: length, common, all-numeric, too like the name/email.
+                from django.contrib.auth.password_validation import validate_password
+                from django.core.exceptions import ValidationError
+                try:
+                    validate_password(password, User(username=email, email=email, first_name=form['first_name'],
+                                                     last_name=form['last_name']))
+                except ValidationError as e:
+                    errors.extend(e.messages)
             if form['plan'] not in valid_slugs:
                 errors.append('Choose a plan.')
             if not request.POST.get('agree_terms'):

@@ -6,6 +6,12 @@ GA4 Stream   -> Website
 
 Idempotent: re-importing updates in place (keyed on the GA4 ids), so a user can
 re-run discovery to pick up new properties/streams without creating duplicates.
+
+Tenancy is never granted by the import (F1): a company is matched only by its
+GA4 account id, never by name; an existing company is updated only by a user who
+already administers it; a new company is created only inside an organization the
+user administers (so it is never org-less, F2). Superusers (staff provisioning)
+may import anywhere.
 """
 from django.db import transaction
 from django.utils.text import slugify
@@ -13,23 +19,22 @@ from django.utils.text import slugify
 from business_unit.models import Company, CompanyMembership, BusinessUnit, Website
 
 
-def _get_or_create_company(account):
+def _find_company(account):
+    """The company already imported from this GA4 account id, or None. Never
+    matched by name: anyone can name a GA4 account after another tenant."""
+    acct_id = str(account.get('account_id') or '')
+    return Company.objects.filter(ga4_account_id=acct_id).first() if acct_id else None
+
+
+def _create_company(account, organization):
     acct_id = str(account.get('account_id') or '')
     name = account.get('account_name') or f'Account {acct_id}'
-    company = Company.objects.filter(ga4_account_id=acct_id).first() if acct_id else None
-    if company is None:
-        company = Company.objects.filter(name=name).first()
-    if company is None:
-        base = slugify(name) or f'account-{acct_id}'
-        slug, i = base, 1
-        while Company.objects.filter(slug=slug).exists():
-            i += 1
-            slug = f'{base}-{i}'
-        company = Company.objects.create(name=name, slug=slug, ga4_account_id=acct_id)
-    elif acct_id and not company.ga4_account_id:
-        company.ga4_account_id = acct_id
-        company.save(update_fields=['ga4_account_id'])
-    return company
+    base = slugify(name) or f'account-{acct_id}'
+    slug, i = base, 1
+    while Company.objects.filter(slug=slug).exists():
+        i += 1
+        slug = f'{base}-{i}'
+    return Company.objects.create(name=name, slug=slug, ga4_account_id=acct_id, organization=organization)
 
 
 def _get_or_create_vertical(company, prop):
@@ -66,19 +71,38 @@ def _get_or_create_website(vertical, stream):
 def import_hierarchy(user, hierarchy, property_ids):
     """Import the selected GA4 property ids from ``hierarchy`` for ``user``.
 
-    Creates/updates Company/BusinessUnit/Website and grants the user admin
-    membership on each affected company. Returns a summary dict.
+    Creates/updates Company/BusinessUnit/Website. An existing company is updated
+    only if the user already administers it; a new one is created in the
+    organization the user administers, with the user as its admin. Accounts the
+    user may not import are skipped and listed. Returns a summary dict.
     """
+    from business_unit.access import manageable_companies
     wanted = {str(pid) for pid in property_ids}
-    summary = {'companies': 0, 'verticals': 0, 'websites': 0}
+    summary = {'companies': 0, 'verticals': 0, 'websites': 0, 'skipped': []}
+    own_org = None if user.is_superuser else user.administered_orgs.first()
 
     for account in hierarchy:
         props = [p for p in account.get('properties', []) if str(p['property_id']) in wanted]
         if not props:
             continue
-        company = _get_or_create_company(account)
-        CompanyMembership.objects.get_or_create(
-            company=company, user=user, defaults={'role': 'admin'})
+        label = account.get('account_name') or str(account.get('account_id') or '')
+        company = _find_company(account)
+        if company is not None:
+            # Update in place only for someone who already administers it; never
+            # add or raise a membership (a former admin with GA4 access gets nothing).
+            if not manageable_companies(user).filter(pk=company.pk).exists():
+                summary['skipped'].append((label, 'already in Kiboko under another administrator'))
+                continue
+        elif user.is_superuser:
+            company = _create_company(account, None)
+        elif own_org is None:
+            summary['skipped'].append((label, 'you don’t administer a Kiboko organization'))
+            continue
+        else:
+            company = _create_company(account, own_org)
+            CompanyMembership.objects.create(company=company, user=user, role='admin')
+        if user.is_superuser:
+            CompanyMembership.objects.get_or_create(company=company, user=user, defaults={'role': 'admin'})
         summary['companies'] += 1
         for prop in props:
             vertical = _get_or_create_vertical(company, prop)

@@ -63,6 +63,14 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = _env_bool('SECURE_SSL_REDIRECT', not DEBUG)
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+# HSTS starts short (1 hour) so a mistake can't strand browsers for long; raise
+# SECURE_HSTS_SECONDS in .env once HTTPS is confirmed on every host. No
+# includeSubDomains or preload.
+SECURE_HSTS_SECONDS = 0 if DEBUG else int(os.environ.get('SECURE_HSTS_SECONDS', '3600'))
+# Trusted origins for HTTPS form posts: CSRF_TRUSTED_ORIGINS in .env, else every
+# allowed host over https.
+CSRF_TRUSTED_ORIGINS = ([o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+                        or [f'https://{h}' for h in ALLOWED_HOSTS if h and not h.startswith('.') and h != '*'])
 
 
 # Application definition
@@ -218,6 +226,9 @@ GOOGLE_OAUTH_SCOPES = [
     # streams) and the Data API (run reports).
     'https://www.googleapis.com/auth/analytics.readonly',
 ]
+# Google sign-in creates a Kiboko account for an unknown Google account only when
+# True. Off: new people come in through an invitation or the signup flow (F3).
+GOOGLE_SIGNUP_ENABLED = False
 
 # --- Per-environment overrides -------------------------------------------
 # SECRET_KEY, DEBUG and ALLOWED_HOSTS come from .env (above). Put other
