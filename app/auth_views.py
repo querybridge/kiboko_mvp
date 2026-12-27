@@ -55,9 +55,8 @@ def google_callback(request):
     try:
         creds, claims = google_oauth.exchange_code(code, state=state, code_verifier=code_verifier)
     except Exception as e:
-        logger.exception('Google OAuth token exchange failed')
-        # Verbose during pilot so the cause is visible in the UI; tighten later.
-        messages.error(request, f'Google sign-in failed: {type(e).__name__}: {e}')
+        logger.exception('Google OAuth token exchange failed')   # detail stays in the log
+        messages.error(request, 'Google sign-in failed. Please try again.')
         return redirect(_LOGIN)
 
     sub = claims.get('sub')
@@ -90,7 +89,9 @@ def google_callback(request):
 
     try:
         with transaction.atomic():
-            google_oauth.upsert_identity(user, creds, claims)
+            _identity, created = google_oauth.upsert_identity(user, creds, claims)
+            if created:
+                _retire_starter_password(user)
     except IntegrityError:                      # linked concurrently elsewhere
         messages.error(request, 'That Google account could not be linked. Try again or ask your Kiboko administrator.')
         return redirect(_LOGIN)
@@ -120,13 +121,18 @@ def _google_is_email_authority(claims, email):
 def _user_for_unlinked_google_account(request, claims, email):
     """Signed-out sign-in with a Google account not yet linked: link an existing
     account only by an address Google controls (never staff or superusers, and
-    only one active match); create an account only when GOOGLE_SIGNUP_ENABLED.
+    only one active match), and only if it has no usable password or still has
+    its administrator-issued starter password (which the link then retires);
+    create an account only when GOOGLE_SIGNUP_ENABLED.
     Otherwise None, with a message: the person signs in with their password and
     connects Google from Data Connection."""
     if not _google_is_email_authority(claims, email):
         messages.error(request, 'Sign in with your Kiboko password first, then connect Google from Data Connection.')
         return None
-    matches = list(User.objects.filter(email__iexact=email)[:2])
+    # Exact comparison after the database match, so a permissive collation
+    # can't widen it (e.g. accent- or space-insensitive matches).
+    matches = [u for u in User.objects.filter(email__iexact=email)
+               if (u.email or '').strip().lower() == email.lower()]
     if len(matches) > 1:
         messages.error(request, 'More than one Kiboko account uses this email. Ask your Kiboko administrator.')
         return None
@@ -138,9 +144,36 @@ def _user_for_unlinked_google_account(request, claims, email):
         if GoogleIdentity.objects.filter(user=user).exists():
             messages.error(request, 'This Kiboko account is linked to a different Google account.')
             return None
+        prof = getattr(user, 'profile', None)
+        if user.has_usable_password() and not (prof and prof.must_change_password):
+            # A password someone chose (possibly an inviter who used the starter
+            # password and completed the forced change): only the person who can
+            # sign in with it, or reset it by email, may connect Google.
+            messages.error(request, 'Sign in with your Kiboko password, then connect Google from Data Connection. '
+                                    'Forgot it? Reset your password from the sign-in page.')
+            return None
         return user
     if not getattr(settings, 'GOOGLE_SIGNUP_ENABLED', False):
         messages.error(request, 'There is no Kiboko account for this Google account. '
                                 'Ask your Kiboko administrator for an invitation.')
         return None
-    return User.objects.create_user(username=email[:150], email=email)
+    username, n = email[:150], 1
+    while User.objects.filter(username__iexact=username).exists():
+        n += 1
+        username = f'{email[:140]}-{n}'
+    return User.objects.create_user(username=username, email=email)
+
+
+def _retire_starter_password(user):
+    """K-S1: when a Google account is first linked to an account that still has
+    an administrator-issued starter password, that password stops working, so
+    whoever issued it can't sign in as this person. Copies of it held elsewhere
+    (the inviter's session popup, the invite email) become inert. A password the
+    person set themselves is kept."""
+    prof = getattr(user, 'profile', None)
+    if prof is None or not prof.must_change_password:
+        return
+    user.set_unusable_password()
+    user.save(update_fields=['password'])
+    prof.must_change_password = False
+    prof.save(update_fields=['must_change_password'])

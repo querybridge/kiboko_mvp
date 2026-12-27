@@ -159,7 +159,7 @@ class GoogleCallbackTests(TestCase):
         self.assertEqual(plan_tier(u), 'standard')
 
     def test_verified_gmail_links_existing_user(self):
-        u = User.objects.create_user('ann', 'Ann@Gmail.com', 'pw-unused-10')
+        u = User.objects.create_user('ann', 'Ann@Gmail.com')          # no usable password (invited Google user)
         self._callback({'sub': 'g3', 'email': 'ann@gmail.com', 'email_verified': True})
         self.assertEqual(self._logged_in_as(), str(u.pk))
         self.assertEqual(GoogleIdentity.objects.get(google_sub='g3').user, u)
@@ -173,7 +173,7 @@ class GoogleCallbackTests(TestCase):
         self.assertFalse(GoogleIdentity.objects.filter(user=u).exists())
 
     def test_workspace_hosted_domain_links(self):
-        u = User.objects.create_user('ann', 'ann@acme.test', 'pw-unused-10')
+        u = User.objects.create_user('ann', 'ann@acme.test')
         self._callback({'sub': 'g3', 'email': 'ann@acme.test', 'email_verified': True, 'hd': 'acme.test'})
         self.assertEqual(self._logged_in_as(), str(u.pk))
 
@@ -304,3 +304,110 @@ class SignupPasswordPolicyTests(TestCase):
     def test_strong_password_is_accepted(self):
         self._signup('violet-harbor-lantern-42')
         self.assertTrue(User.objects.filter(email='ada@acme.co').exists())
+
+
+@override_settings(GOOGLE_SIGNUP_ENABLED=False)
+class GoogleLinkFollowupTests(TestCase):
+    """Krang review K-S1 to K-S4."""
+    _callback = GoogleCallbackTests._callback
+    _logged_in_as = GoogleCallbackTests._logged_in_as
+    URL = GoogleCallbackTests.URL
+
+    def _invited(self, email='mia@gmail.com', starter='Starter8'):
+        u = User.objects.create_user('mia', email, starter)
+        u.profile.must_change_password = True
+        u.profile.save(update_fields=['must_change_password'])
+        return u
+
+    def test_ks1_starter_password_stops_working_after_google_link(self):
+        u = self._invited()
+        self._callback({'sub': 'gm', 'email': 'mia@gmail.com', 'email_verified': True})
+        self.assertEqual(self._logged_in_as(), str(u.pk))
+        u.refresh_from_db()
+        self.assertFalse(u.check_password('Starter8'))
+        self.assertFalse(u.has_usable_password())
+        self.assertFalse(u.profile.must_change_password)
+        self.client.logout()
+        self.assertFalse(self.client.login(username='mia', password='Starter8'))
+
+    def test_ks1_starter_password_retired_on_explicit_link_too(self):
+        u = self._invited(email='mia@acme.test')
+        self.client.force_login(u)
+        self._callback({'sub': 'gm2', 'email': 'mia@acme.test', 'email_verified': True})
+        u.refresh_from_db()
+        self.assertFalse(u.check_password('Starter8'))
+        self.assertFalse(u.profile.must_change_password)
+
+    def test_ks1_owner_set_password_is_not_linked_while_signed_out(self):
+        u = User.objects.create_user('ned', 'ned@gmail.com', 'my-own-passphrase-9')
+        self._callback({'sub': 'gn', 'email': 'ned@gmail.com', 'email_verified': True})
+        self.assertIsNone(self._logged_in_as())
+        self.assertFalse(GoogleIdentity.objects.filter(user=u).exists())
+        u.refresh_from_db()
+        self.assertTrue(u.check_password('my-own-passphrase-9'))
+
+    def test_ks1_bypass_starter_then_forced_change_then_google_does_not_link(self):
+        # The inviter signs in with the starter password and completes the forced
+        # change, so they know the new password and the flag is cleared.
+        u = self._invited()
+        self.assertTrue(self.client.login(username='mia', password='Starter8'))
+        from django.urls import reverse
+        self.client.post(reverse('users:profile'), {
+            'action': 'change_password', 'old_password': 'Starter8',
+            'new_password1': 'inviter-knows-this-7', 'new_password2': 'inviter-knows-this-7'})
+        u.refresh_from_db()
+        self.assertTrue(u.check_password('inviter-knows-this-7'))
+        self.assertFalse(u.profile.must_change_password)
+        self.client.logout()
+        # The real person later signs in with Google while signed out: no link.
+        self._callback({'sub': 'gm-real', 'email': 'mia@gmail.com', 'email_verified': True})
+        self.assertIsNone(self._logged_in_as())
+        self.assertFalse(GoogleIdentity.objects.filter(user=u).exists())
+        u.refresh_from_db()
+        self.assertTrue(u.check_password('inviter-knows-this-7'))   # unchanged; the owner resets it by email
+
+    def test_ks1_unusable_password_account_links(self):
+        u = User.objects.create_user('una', 'una@gmail.com')
+        self.assertFalse(u.has_usable_password())
+        self._callback({'sub': 'gu', 'email': 'una@gmail.com', 'email_verified': True})
+        self.assertEqual(self._logged_in_as(), str(u.pk))
+        self.assertEqual(GoogleIdentity.objects.get(google_sub='gu').user, u)
+
+    def test_ks1_relinking_same_google_account_keeps_password_state(self):
+        u = User.objects.create_user('lin', 'lin@gmail.com', 'my-own-passphrase-9')
+        GoogleIdentity.objects.create(user=u, google_sub='gl', email='lin@gmail.com')
+        self._callback({'sub': 'gl', 'email': 'lin@gmail.com', 'email_verified': True})
+        u.refresh_from_db()
+        self.assertTrue(u.check_password('my-own-passphrase-9'))
+
+    def test_ks2_existing_link_is_never_moved(self):
+        from django.db import IntegrityError
+        from app.integrations import google_oauth
+        a = User.objects.create_user('a1', 'a1@gmail.com')
+        b = User.objects.create_user('b1', 'b1@gmail.com')
+        GoogleIdentity.objects.create(user=a, google_sub='shared', email='a1@gmail.com')
+        creds = SimpleNamespace(refresh_token=None, expiry=None)
+        with self.assertRaises(IntegrityError):
+            google_oauth.upsert_identity(b, creds, {'sub': 'shared', 'email': 'a1@gmail.com'})
+        self.assertEqual(GoogleIdentity.objects.get(google_sub='shared').user, a)
+        ident, created = google_oauth.upsert_identity(a, creds, {'sub': 'shared', 'email': 'a1@gmail.com'})
+        self.assertEqual((ident.user, created), (a, False))
+
+    def test_ks3_token_exchange_error_detail_not_shown(self):
+        session = self.client.session
+        session['google_oauth_state'] = 'st'
+        session.save()
+        with mock.patch('app.integrations.google_oauth.is_enabled', return_value=True), \
+                mock.patch('app.integrations.google_oauth.exchange_code',
+                           side_effect=RuntimeError('internal-detail-xyz')):
+            resp = self.client.get(self.URL, {'state': 'st', 'code': 'c'}, follow=True)
+        self.assertNotContains(resp, 'internal-detail-xyz')
+        self.assertContains(resp, 'Google sign-in failed. Please try again.')
+
+    @override_settings(GOOGLE_SIGNUP_ENABLED=True)
+    def test_ks4_signup_username_collision_gets_a_unique_name(self):
+        User.objects.create_user('new@gmail.com', 'someone-else@gmail.com')
+        self._callback({'sub': 'gz', 'email': 'new@gmail.com', 'email_verified': True})
+        u = User.objects.get(email='new@gmail.com')
+        self.assertEqual(u.username, 'new@gmail.com-2')
+        self.assertEqual(self._logged_in_as(), str(u.pk))

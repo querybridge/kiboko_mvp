@@ -1,7 +1,7 @@
 """Calendar-year day count in the estimate: realization and ongoing-cost
 prorating divide by the actual length of the year (366 in a leap year), with
 the ramp and the inclusive date boundaries unchanged."""
-from datetime import date
+from datetime import date, timedelta
 
 from django.test import SimpleTestCase
 
@@ -112,3 +112,24 @@ class CalendarExactConsistencyTests(SimpleTestCase):
         e = impact.estimate(target_from=1.0, target_to=1.01, s0_annual=1000.0 * 366, launch=date(2027, 1, 1),
                             ramp_days=1, capability='fully', margin_factor=1.0, today=date(2028, 1, 1))
         self.assertAlmostEqual(e['realized_annual'], 1000.0 * 366 * 0.01, places=6)
+
+
+class ProjectedGainTests(SimpleTestCase):
+    """K-S5: the Realized Performance "projected gain" uses the forecast's per-day basis."""
+
+    def test_window_inside_one_year(self):
+        self.assertAlmostEqual(impact.annual_value_over(366_000, date(2028, 3, 1), 30), 30_000, places=6)
+        self.assertAlmostEqual(impact.annual_value_over(365_000, date(2027, 3, 1), 30), 30_000, places=6)
+
+    def test_window_spanning_new_year(self):
+        # Dec 30, 2027 - Jan 3, 2028: 2 days at /365 then 3 at /366.
+        got = impact.annual_value_over(365_000, date(2027, 12, 30), 5)
+        self.assertAlmostEqual(got, 2 * 1000 + 3 * 365_000 / 366, places=6)
+
+    def test_matches_forecast_for_a_fully_ramped_project(self):
+        from types import SimpleNamespace
+        p = SimpleNamespace(value=500_000, target_completion=date(2027, 1, 1), ramp_days=1,
+                            capability='fully', plausibility_factor=1.0)
+        start = date(2028, 2, 20)
+        self.assertAlmostEqual(impact.annual_value_over(500_000, start, 30),
+                               impact.forecast_value_between(p, start, start + timedelta(days=29)), places=6)

@@ -270,6 +270,13 @@ def forecast_daily_value(project, day):
             * expected_attainment(project))
 
 
+def annual_value_over(annual, start, days):
+    """An annual amount accrued over `days` days from `start`, each day counting
+    1/(days in its calendar year): the per-day basis the forecast uses."""
+    return sum(float(annual) / days_in_year(date(d.year, 12, 31))
+               for d in (start + timedelta(days=i) for i in range(int(days))))
+
+
 def forecast_value_between(project, start, end):
     """Sum of forecast_daily_value over [start, end]."""
     total, d = 0.0, start

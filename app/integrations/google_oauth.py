@@ -133,25 +133,33 @@ def credentials_from_identity(identity):
 
 
 def upsert_identity(user, creds, claims):
-    """Create/update the user's GoogleIdentity from an OAuth result.
+    """Create/update the user's GoogleIdentity from an OAuth result. Returns
+    (identity, created).
 
+    A Google account already linked to a different Kiboko user is never moved:
+    that raises IntegrityError (the row is locked first, and the unique keys on
+    google_sub and user catch a concurrent create).
     The refresh token is encrypted at rest by the model field (business_unit/crypto.py).
     """
     from business_unit.models import GoogleIdentity
+    from django.db import IntegrityError, transaction
     from django.utils import timezone
-    defaults = {
-        'user': user,
-        'email': claims.get('email', ''),
-        'picture_url': claims.get('picture', ''),
-    }
+    fields = {'email': claims.get('email', ''), 'picture_url': claims.get('picture', '')}
     if getattr(creds, 'refresh_token', None):
-        defaults['refresh_token'] = creds.refresh_token
+        fields['refresh_token'] = creds.refresh_token
     if getattr(creds, 'expiry', None):
-        defaults['token_expiry'] = creds.expiry if timezone.is_aware(creds.expiry) \
+        fields['token_expiry'] = creds.expiry if timezone.is_aware(creds.expiry) \
             else timezone.make_aware(creds.expiry)
-    identity, _ = GoogleIdentity.objects.update_or_create(
-        google_sub=claims['sub'], defaults=defaults)
-    return identity
+    with transaction.atomic():
+        identity = GoogleIdentity.objects.select_for_update().filter(google_sub=claims['sub']).first()
+        if identity is None:
+            return GoogleIdentity.objects.create(user=user, google_sub=claims['sub'], **fields), True
+        if identity.user_id != user.id:
+            raise IntegrityError('This Google account is linked to a different Kiboko user.')
+        for k, v in fields.items():
+            setattr(identity, k, v)
+        identity.save(update_fields=list(fields))
+        return identity, False
 
 
 def disconnect(identity):
