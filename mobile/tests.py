@@ -172,6 +172,14 @@ class PageTests(MobileBase):
         self.assertNotIn('After year end', [p.name for p in fc['candidates']])
 
     def test_blocked_projects_show_value_and_why(self):
+        from datetime import date
+        from unittest import mock
+        # Pinned to mid-year: a go-live 5 days out must still have value at stake
+        # "this year" (from Dec 27 it falls into next year and adds nothing).
+        with mock.patch('django.utils.timezone.localdate', return_value=date(timezone.localdate().year, 6, 15)):
+            self._blocked_projects_show_value_and_why()
+
+    def _blocked_projects_show_value_and_why(self):
         from business_unit.models import Department
         from project.models import Action, ActionComment
         from strategy.models import ProjectComment
