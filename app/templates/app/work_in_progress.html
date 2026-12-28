@@ -1,4 +1,5 @@
 {% extends "app/base_site.html" %}
+{% load user_extras %}
 {% block title %} Work In Progress {% endblock title %}
 
 {% block stylesheets %}
@@ -123,7 +124,7 @@
   {{ block.super }}
   <script type="text/javascript">
   (function() {
-    var ganttData = {{ gantt_data|safe }};
+    var ganttData = {{ gantt_data|script_json }};
     var FOCUS_ID = {{ focus_id|default:"null" }};
     var $axis = $('#gantt-axis');
     var $rows = $('#gantt-rows');

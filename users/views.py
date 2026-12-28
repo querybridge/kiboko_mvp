@@ -283,6 +283,10 @@ def profile(request):
                 messages.info(request, 'That is already your username.')
             elif User.objects.filter(username__iexact=new).exclude(pk=request.user.pk).exists():
                 messages.error(request, 'That username is taken.')
+            elif '@' in new and (new.lower() != (request.user.email or '').strip().lower()
+                                 or User.objects.filter(email__iexact=new).exclude(pk=request.user.pk).exists()):
+                # T-03: a username that looks like someone else's email could pass for them.
+                messages.error(request, 'A username can only be an email address if it is your own email.')
             else:
                 request.user.username = new[:150]
                 request.user.save(update_fields=['username'])

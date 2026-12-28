@@ -720,10 +720,24 @@ def index(request):
     # several objectives under one element share its tile.
     from types import SimpleNamespace
     from strategy.models import DEFAULT_OBJECTIVES, Project
-    year_objectives = list(Objective.objects.filter(year=timezone.localdate().year, company_id=company_id).order_by('id'))
+    this_year = timezone.localdate().year
+    if company_id and not Objective.objects.filter(company_id=company_id, year=this_year).exists():
+        # B-19: a new year starts with the default objectives (Attract, Engage,
+        # Expand), created on the company's first dashboard visit in January.
+        from business_unit.models import Company
+        from strategy.models import seed_default_objectives
+        company = Company.objects.filter(pk=company_id).first()
+        if company is not None:
+            seed_default_objectives(company, year=this_year)
+    year_objectives = list(Objective.objects.filter(year=this_year, company_id=company_id).order_by('id'))
+    # B-19: WIP and On Deck work counts whatever year its objective is dated, so
+    # nothing in flight drops off the tiles on January 1. The tile's name comes
+    # from this year's objective when there is one.
+    in_flight = _scope_to(Project.objects.filter(archived=False, status__in=('WIP', 'On Deck')),
+                          vertical_id, company_id)
 
-    def _tile(objectives, name, aee):
-        base_qs = _scope_to(Project.objects.filter(objective__in=objectives, archived=False), vertical_id, company_id)
+    def _tile(match, objectives, name, aee):
+        base_qs = in_flight.filter(match)
         wip, on_deck = base_qs.filter(status='WIP'), base_qs.filter(status='On Deck')
         rock = (objectives[0] if len(objectives) == 1
                 else SimpleNamespace(name=name, description=''))
@@ -740,11 +754,15 @@ def index(request):
     annual_rocks_data = []
     for default_name, aee in DEFAULT_OBJECTIVES:
         objectives = [o for o in year_objectives if o.aee_alignment == aee]
-        annual_rocks_data.append(_tile(objectives, default_name, aee))
-    # An objective with no AEE element still gets its own tile, after the three.
-    for o in year_objectives:
-        if o.aee_alignment not in _AEE_ELEMENT:
-            annual_rocks_data.append(_tile([o], o.name, o.aee_alignment))
+        annual_rocks_data.append(_tile(Q(objective__aee_alignment=aee), objectives, default_name, aee))
+    # An objective with no AEE element still gets its own tile, after the three:
+    # this year's, and any earlier one that still has work in flight.
+    other = {o.pk: o for o in year_objectives if o.aee_alignment not in _AEE_ELEMENT}
+    for o in Objective.objects.filter(pk__in=in_flight.exclude(objective__aee_alignment__in=list(_AEE_ELEMENT))
+                                      .exclude(objective__isnull=True).values('objective')).order_by('id'):
+        other.setdefault(o.pk, o)
+    for o in other.values():
+        annual_rocks_data.append(_tile(Q(objective=o), [o], o.name, o.aee_alignment))
 
     # Actual revenue source: GA4 when the scope is a Standard connection, else
     # uploaded DailyActual rows. Fetch prior-year-start -> today so YoY deltas and
@@ -2206,6 +2224,28 @@ def manage_users(request):
             company=company, role='admin').values_list('user_id', flat=True))
         return admin_ids == {member.id}
 
+    def _member_by_email(email):
+        """The account with exactly this email (T-03): never matched on a username,
+        which anyone can set, and compared exactly after the case-insensitive query."""
+        return next((u for u in User.objects.filter(email__iexact=email)
+                     if (u.email or '').strip().lower() == email.lower()), None)
+
+    def _may_attach(member):
+        """T-01: may this caller add `member` to a company, or show/reset their login?
+        Only if every company the person belongs to, and every organization they
+        administer, is already within the caller's own management scope: never an
+        account of another organization, and never Kiboko staff."""
+        if user.is_superuser:
+            return True
+        if member.is_superuser or member.is_staff:
+            return False
+        mine = set(companies.values_list('id', flat=True))
+        theirs = set(CompanyMembership.objects.filter(user=member).values_list('company_id', flat=True))
+        if not theirs <= mine:
+            return False
+        my_orgs = set(user.administered_orgs.values_list('id', flat=True))
+        return set(member.administered_orgs.values_list('id', flat=True)) <= my_orgs
+
     def _flash_starter_creds(member, company):
         """Flash the starter-login popup for a user who still has a pending starter
         password (kept from account creation) and hasn't set their own yet. Called
@@ -2247,9 +2287,11 @@ def manage_users(request):
                 messages.error(request, 'Enter an email or Google account.')
             elif not roles_list:
                 messages.error(request, 'Select at least one role for the new user.')
+            elif (existing := _member_by_email(email)) is not None and not _may_attach(existing):
+                messages.error(request, f'{email} already has a Kiboko account with another organization, '
+                                        'so it can’t be added here. Ask them to contact Kiboko support.')
             else:
-                member = (User.objects.filter(email__iexact=email).first()
-                          or User.objects.filter(username__iexact=email).first())
+                member = existing
                 starter_pw = None
                 if member is None:
                     member = User.objects.create_user(
@@ -2329,7 +2371,10 @@ def manage_users(request):
             # longer holds it (e.g. the account was added earlier).
             member = User.objects.filter(pk=request.POST.get('user_id', '')).first()
             if member and CompanyMembership.objects.filter(company=company, user=member).exists():
-                if not member.profile.must_change_password:
+                if not _may_attach(member):
+                    messages.error(request, f'{member.email or member.username} also belongs to another '
+                                            'organization, so their login can’t be shown or reset here.')
+                elif not member.profile.must_change_password:
                     messages.info(request, f'{member.email or member.username} has already set their own password.')
                 else:
                     by_uid = request.session.get('starter_pw_by_uid', {})

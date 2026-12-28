@@ -1,4 +1,5 @@
 {% extends "app/base_site.html" %}
+{% load user_extras %}
 {% block title %} Attract Traffic {% endblock title %}
 
 {% block stylesheets %}
@@ -57,6 +58,6 @@
 
 {% block javascripts %}
   {{ block.super }}
-  <script>var ANALYTICS_CHARTS = {{ charts_json|safe }};</script>
+  <script>var ANALYTICS_CHARTS = {{ charts_json|script_json }};</script>
   {% include "app/analytics/_scripts.html" %}
 {% endblock javascripts %}

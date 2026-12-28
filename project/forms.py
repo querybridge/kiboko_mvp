@@ -234,6 +234,17 @@ class ActionTaskForm(ModelForm):
             self.fields['depends_on'].queryset = qs
         else:
             self.fields['depends_on'].queryset = Action.objects.none()
+        # Owners: only people in the project's company (shown and accepted), never
+        # another client's users.
+        from django.contrib.auth.models import User
+        company = project._company() if project is not None else None
+        owners = (User.objects.filter(company_memberships__company=company, is_active=True)
+                  if company is not None else User.objects.none())
+        if company is not None and company.organization_id:
+            owners = owners | User.objects.filter(administered_orgs=company.organization_id, is_active=True)
+        if self.instance and self.instance.pk and self.instance.owner_id:
+            owners = owners | User.objects.filter(pk=self.instance.owner_id)   # keep the current owner
+        self.fields['owner'].queryset = owners.distinct().order_by('first_name', 'last_name', 'username')
 
     class Meta:
         model = Action

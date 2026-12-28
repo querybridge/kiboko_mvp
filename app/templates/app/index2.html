@@ -657,12 +657,12 @@
   <script src="/static/vendors/chartjs-2.9.4/Chart.min.js"></script>
   <script type="text/javascript">
   (function() {
-    var dataMTD = {{ chart_data_mtd|safe }};
-    var dataQTD = {{ chart_data_qtd|safe }};
-    var dataYTD = {{ chart_data_ytd|safe }};
-    var dataNMO = {{ chart_data_nmo|safe }};
-    var dataNQ  = {{ chart_data_nq|safe }};
-    var dataNY  = {{ chart_data_ny|safe }};
+    var dataMTD = {{ chart_data_mtd|script_json }};
+    var dataQTD = {{ chart_data_qtd|script_json }};
+    var dataYTD = {{ chart_data_ytd|script_json }};
+    var dataNMO = {{ chart_data_nmo|script_json }};
+    var dataNQ  = {{ chart_data_nq|script_json }};
+    var dataNY  = {{ chart_data_ny|script_json }};
 
     var datasets = {
       mtd: dataMTD,
@@ -878,7 +878,7 @@
   <!-- Performance scorecards -->
   <script type="text/javascript">
   (function() {
-    var perfData = {{ performance_data|safe }};
+    var perfData = {{ performance_data|script_json }};
     var $grid = $('#perf-grid');
 
     var CARD_DEFS = [
