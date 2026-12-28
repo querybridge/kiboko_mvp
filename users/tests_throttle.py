@@ -34,6 +34,15 @@ class LoginThrottleTests(ThrottleBase):
             self.login(name, 'wrong')
         self.assertContains(self.login('ana', 'right-pass-12345'), LOCKED, status_code=429)
 
+    def test_account_count_ignores_unicode_lookalikes(self):
+        # The form normalizes the username (NFKC) before the lookup, so a full-width
+        # variant signs in as the same account and must count against it too.
+        fullwidth = '\uff41na'                    # full-width "a" + "na"
+        for _ in range(5):
+            self.login('ana', 'wrong')
+        self.assertContains(self.login(fullwidth, 'right-pass-12345'), LOCKED, status_code=429)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
     def test_success_clears_the_account_count(self):
         for _ in range(4):
             self.login('ana', 'wrong')
@@ -66,6 +75,12 @@ class ClientAddressTests(ThrottleBase):
         from users import throttle
         req = RequestFactory().get('/', REMOTE_ADDR='192.0.2.8')
         self.assertEqual(throttle.client_ip(req), '192.0.2.8')
+
+
+class CacheSizeTests(TestCase):
+    def test_throttle_cache_does_not_cull_live_counts_early(self):
+        from django.conf import settings
+        self.assertGreaterEqual(int(settings.CACHES['throttle'].get('OPTIONS', {}).get('MAX_ENTRIES', 300)), 100000)
 
 
 class PasswordResetThrottleTests(ThrottleBase):

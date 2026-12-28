@@ -6,6 +6,7 @@ the client IP. A count expires a fixed window after its first hit.
 """
 import hashlib
 import time
+import unicodedata
 
 from django.core.cache import caches
 
@@ -27,8 +28,15 @@ def client_ip(request):
     return (request.META.get('HTTP_X_REAL_IP') or request.META.get('REMOTE_ADDR') or '').strip()
 
 
+def normalize(value):
+    """What a value counts as: NFKC (as the sign-in form normalizes the username
+    before the lookup, so look-alike characters reach the same account), trimmed,
+    lower-cased."""
+    return unicodedata.normalize('NFKC', str(value)).strip().lower()
+
+
 def _key(kind, value):
-    digest = hashlib.sha256(str(value).strip().lower().encode()).hexdigest()[:32]
+    digest = hashlib.sha256(normalize(value).encode()).hexdigest()[:32]
     return f'thr:{kind}:{digest}'
 
 

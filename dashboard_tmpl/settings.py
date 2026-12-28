@@ -164,7 +164,9 @@ DATABASES = {
 CACHES = {
     'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
     'throttle': {'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
-                 'LOCATION': 'kiboko_throttle_cache'},
+                 'LOCATION': 'kiboko_throttle_cache',
+                 # Room for every live count: past MAX_ENTRIES Django culls rows, live ones included.
+                 'OPTIONS': {'MAX_ENTRIES': 100000}},
 }
 
 
