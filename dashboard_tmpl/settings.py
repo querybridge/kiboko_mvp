@@ -114,7 +114,17 @@ MIDDLEWARE = [
     'business_unit.middleware.BillingLockMiddleware',
     'business_unit.middleware.CompanyTimeZoneMiddleware',
     'mobile.middleware.DeviceRouterMiddleware',
+    'app.middleware.ReleaseHeaderMiddleware',
 ]
+
+# The release token this process started with: the release script writes a new
+# random token to RELEASE before it reloads, and this is read once, here, so an
+# old process keeps reporting the old token (see app.middleware).
+try:
+    with open(os.path.join(BASE_DIR, 'RELEASE')) as _release_file:
+        KIBOKO_RELEASE = _release_file.read().strip()[:64]
+except OSError:
+    KIBOKO_RELEASE = ''
 
 ROOT_URLCONF = 'dashboard_tmpl.urls'
 

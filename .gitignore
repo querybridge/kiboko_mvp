@@ -155,3 +155,5 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+# Release token written on the server by the release script
+/RELEASE
