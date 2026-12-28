@@ -14,7 +14,8 @@ LOCKED_MESSAGE = 'Too many attempts. Please wait 15 minutes and try again.'
 
 # kind -> (limit, window seconds)
 LIMITS = {
-    'login_account': (5, 15 * 60),
+    'login_account': (5, 15 * 60),     # the account the sign-in resolves to
+    'login_name': (5, 15 * 60),        # the name as typed, normalized
     'login_ip': (20, 15 * 60),
     'reset_email': (3, 60 * 60),
     'reset_ip': (10, 60 * 60),

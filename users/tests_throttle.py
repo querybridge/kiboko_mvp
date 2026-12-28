@@ -43,6 +43,30 @@ class LoginThrottleTests(ThrottleBase):
         self.assertContains(self.login(fullwidth, 'right-pass-12345'), LOCKED, status_code=429)
         self.assertNotIn('_auth_user_id', self.client.session)
 
+    def test_spellings_the_database_treats_as_one_account_share_one_count(self):
+        # Production MySQL compares usernames case- and accent-insensitively
+        # (utf8mb3_general_ci), so "\u00e1na" signs in as "ana". Emulate that lookup:
+        # the counter must follow the account the sign-in resolves to.
+        real = User._default_manager.get_by_natural_key
+
+        def ci_lookup(username):
+            import unicodedata
+            folded = ''.join(c for c in unicodedata.normalize('NFKD', username)
+                             if not unicodedata.combining(c)).lower()
+            return real('ana') if folded == 'ana' else real(username)
+
+        with mock.patch.object(type(User._default_manager), 'get_by_natural_key', side_effect=ci_lookup):
+            for name in ('\u00e1na', 'an\u00e0', '\u00c1NA', '\u00e2na', 'ana'):
+                self.login(name, 'wrong')
+            self.assertContains(self.login('\u00e4na', 'right-pass-12345'), LOCKED, status_code=429)
+
+    def test_a_locked_attempt_never_checks_the_password(self):
+        for _ in range(5):
+            self.login('ana', 'wrong')
+        with mock.patch('django.contrib.auth.forms.authenticate') as auth:
+            self.assertContains(self.login('ana', 'right-pass-12345'), LOCKED, status_code=429)
+        auth.assert_not_called()
+
     def test_success_clears_the_account_count(self):
         for _ in range(4):
             self.login('ana', 'wrong')

@@ -345,23 +345,38 @@ class ThrottledLoginView(auth_views.LoginView):
     20 per client IP in 15 minutes lock further tries for the rest of the window,
     with the same message whether or not the account exists."""
 
+    def _counts(self):
+        """The two per-account counts a sign-in attempt goes against: the account
+        it reaches, found with the same lookup the sign-in uses (production
+        compares usernames case- and accent-insensitively, so every spelling the
+        database treats as one account shares this count), and the typed name
+        after normalization (case and look-alike characters). Either at its limit
+        locks the attempt; unknown names have only the second."""
+        import unicodedata
+        from django.contrib.auth import get_user_model
+        typed = unicodedata.normalize('NFKC', self.request.POST.get('username') or '').strip()
+        manager = get_user_model()._default_manager
+        try:
+            account = manager.get_by_natural_key(typed).pk
+        except (manager.model.DoesNotExist, manager.model.MultipleObjectsReturned):
+            account = None
+        return {'login_account': account, 'login_name': typed}
+
     def post(self, request, *args, **kwargs):
-        account = (request.POST.get('username') or '').strip().lower()
-        ip = throttle.client_ip(request)
-        if throttle.is_limited(login_account=account, login_ip=ip):
-            form = self.get_form()
+        if throttle.is_limited(login_ip=throttle.client_ip(request), **self._counts()):
+            # Bound to the username only, so the password is never checked while locked.
+            form = self.get_form_class()(request, data={'username': request.POST.get('username', '')})
             form.errors.clear()
             form.add_error(None, throttle.LOCKED_MESSAGE)
             return self.render_to_response(self.get_context_data(form=form), status=429)
         return super().post(request, *args, **kwargs)
 
     def form_invalid(self, form):
-        throttle.hit(login_account=(self.request.POST.get('username') or '').strip().lower(),
-                     login_ip=throttle.client_ip(self.request))
+        throttle.hit(login_ip=throttle.client_ip(self.request), **self._counts())
         return super().form_invalid(form)
 
     def form_valid(self, form):
-        throttle.clear(login_account=(self.request.POST.get('username') or '').strip().lower())
+        throttle.clear(**self._counts())
         return super().form_valid(form)
 
 
