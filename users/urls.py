@@ -1,6 +1,5 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
-from django.contrib.auth.views import LoginView
 from django.urls import reverse_lazy
 
 from . import views
@@ -10,11 +9,11 @@ app_name = 'users'
 
 urlpatterns = [
 	#Login Page (trims whitespace so a copy-pasted temporary password still works)
-	path('login/', LoginView.as_view(template_name='users/login.html',
-	                                  authentication_form=TrimmedAuthenticationForm), name='login'),
+	path('login/', views.ThrottledLoginView.as_view(template_name='users/login.html',
+	                                                authentication_form=TrimmedAuthenticationForm), name='login'),
 
 	#Forgot password: request a link, then set a new password from it
-	path('password-reset/', auth_views.PasswordResetView.as_view(
+	path('password-reset/', views.ThrottledPasswordResetView.as_view(
 		template_name='users/password_reset.html', form_class=KibokoPasswordResetForm,
 		success_url=reverse_lazy('users:password_reset_done')), name='password_reset'),
 	path('password-reset/sent/', auth_views.PasswordResetDoneView.as_view(

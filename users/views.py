@@ -5,7 +5,9 @@ from django.urls import reverse
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import views as auth_views
 from users.forms import UserRegistrationForm
+from users import throttle
 
 # Create your views here.
 @login_required
@@ -100,7 +102,12 @@ def get_started(request):
         request.session.modified = True
 
     def send_code(email, first_name=''):
-        """Issue a code for `email` and email it. Returns True if it went out."""
+        """Issue a code for `email` and email it. Returns True if it went out.
+        Limited to 3 codes per address and 10 per client IP an hour (F4)."""
+        ip = throttle.client_ip(request)
+        if throttle.is_limited(code_email=email.lower(), code_ip=ip):
+            return False
+        throttle.hit(code_email=email.lower(), code_ip=ip)
         tc = TrialCode.issue(email)
         sent = mail.send(email, 'Your Kiboko trial code', 'trial_code',
                          {'code': tc.code, 'days': days, 'valid_days': TrialCode.VALID_DAYS,
@@ -331,3 +338,41 @@ def profile(request):
         'google_identity': getattr(request.user, 'google_identity', None),
         'email_prefs': [(key, label, not (request.user.email and mail.is_opted_out(request.user.email, key)))
                         for key, label in (('project_updates', 'Project updates'),)]})
+
+
+class ThrottledLoginView(auth_views.LoginView):
+    """Sign-in with a limit on password guessing (F4): 5 failures per account and
+    20 per client IP in 15 minutes lock further tries for the rest of the window,
+    with the same message whether or not the account exists."""
+
+    def post(self, request, *args, **kwargs):
+        account = (request.POST.get('username') or '').strip().lower()
+        ip = throttle.client_ip(request)
+        if throttle.is_limited(login_account=account, login_ip=ip):
+            form = self.get_form()
+            form.errors.clear()
+            form.add_error(None, throttle.LOCKED_MESSAGE)
+            return self.render_to_response(self.get_context_data(form=form), status=429)
+        return super().post(request, *args, **kwargs)
+
+    def form_invalid(self, form):
+        throttle.hit(login_account=(self.request.POST.get('username') or '').strip().lower(),
+                     login_ip=throttle.client_ip(self.request))
+        return super().form_invalid(form)
+
+    def form_valid(self, form):
+        throttle.clear(login_account=(self.request.POST.get('username') or '').strip().lower())
+        return super().form_valid(form)
+
+
+class ThrottledPasswordResetView(auth_views.PasswordResetView):
+    """Password reset with a limit on emails (F4): 3 per address and 10 per client
+    IP an hour. Over the limit nothing is sent, and the answer is the same page."""
+
+    def form_valid(self, form):
+        email = (form.cleaned_data.get('email') or '').strip().lower()
+        ip = throttle.client_ip(self.request)
+        if throttle.is_limited(reset_email=email, reset_ip=ip):
+            return HttpResponseRedirect(self.get_success_url())
+        throttle.hit(reset_email=email, reset_ip=ip)
+        return super().form_valid(form)

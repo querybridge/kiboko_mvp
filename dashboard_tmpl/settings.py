@@ -158,6 +158,15 @@ DATABASES = {
     }
 }
 
+# Caches. 'throttle' holds sign-in and email-sending counts in the database, so
+# every web process sees the same counts (a per-process memory cache would not).
+# Its table is created by `manage.py createcachetable` (the release script runs it).
+CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    'throttle': {'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+                 'LOCATION': 'kiboko_throttle_cache'},
+}
+
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
