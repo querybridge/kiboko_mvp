@@ -1232,6 +1232,11 @@ def build_expand_purchases(primary_code, compare_code, rows=None, live=False,
                    equation=[E(single_sku_orders, 'integer', 'single-SKU orders  /'),
                              E(p['orders'] if not is_premium else (item or {}).get('p', {}).get('orders', p['orders']), 'integer', 'orders')],
                    premium=badge)
+    if not is_premium and not demo:
+        # Premium-tier data the company does not have: "—" under the badge, never a 0 (B-01).
+        for cid in ('unique_skus', 'cherry_pick'):
+            d.history[cid].update({'kpi': NOT_UPLOADED, 'delta': None, 'delta_str': '', 'equation': [],
+                                   'weeks': [(w, NOT_UPLOADED) for w, _ in d.history[cid]['weeks']]})
 
     # SECTION 3 -----------------------------------------------------------
     d.card('enhance_big', 'expand', 'ENHANCE', 'AVERAGE UNIT PRICE',

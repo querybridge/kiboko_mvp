@@ -106,6 +106,14 @@ def _perday_levers(recs):
     return levers_from_metrics(_metrics_from_fund(perday))
 
 
+# The counts each lever is computed from. A lever whose counts are all zero in the
+# window is not measured by the data (e.g. a revenue-only upload): the 1e-9 guards
+# in levers_from_metrics would otherwise report it as 0, 1.0 or sales / 1e-9.
+LEVER_INPUTS = {'visitors': ('visitors',), 'visits_per_visitor': ('visits', 'visitors'),
+                'cart_creation': ('carts', 'visits'), 'cart_completion': ('orders', 'carts'),
+                'units_per_order': ('units', 'orders'), 'avg_unit_price': ('units', 'sales')}
+
+
 def baselines_from_daily(daily, window_days, year_end=None):
     """Turn {'YYYY-MM-DD': fundamentals} into estimator baselines:
       levels     -- {lever: current level} over the last `window_days`
@@ -113,6 +121,7 @@ def baselines_from_daily(daily, window_days, year_end=None):
                     days in the fiscal year being scored (366 in a leap year)
       weekly     -- {lever: [weekly levels, oldest->newest]} for plausibility
       window_days-- actual days used
+      measured   -- {lever: True if the window's data carries the counts it needs}
     Returns None if there's no data."""
     items = sorted(daily.items())                 # (iso, fund) oldest -> newest
     if not items:
@@ -136,8 +145,10 @@ def baselines_from_daily(daily, window_days, year_end=None):
         for k in LEVER_KEYS:
             weekly[k].append(lv[k])
 
+    tot = _sum_fund(win)
+    measured = {k: all(float(tot.get(f) or 0) > 0 for f in LEVER_INPUTS[k]) for k in LEVER_KEYS}
     return {'levels': {k: levers[k] for k in LEVER_KEYS},
-            's0_annual': s0_annual, 'weekly': weekly, 'window_days': ndays}
+            's0_annual': s0_annual, 'weekly': weekly, 'window_days': ndays, 'measured': measured}
 
 
 def value_from_adjustments(s0_annual, current_levels, expected_levels):

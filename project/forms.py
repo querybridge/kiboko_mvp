@@ -111,6 +111,11 @@ class ProjectForm(ModelForm):
     def clean(self):
         cleaned = super().clean()
         cleaned['expense_type'] = cleaned.get('expense_type') or 'one_time'
+        # The estimate divides by the current level, so 0 is never a usable baseline.
+        frm, to = cleaned.get('target_from'), cleaned.get('target_to')
+        if frm is not None and to is not None and frm <= 0:
+            self.add_error('target_from', 'Enter the current level. It can\u2019t be 0, and the data '
+                                          'connected or uploaded for this unit does not give it.')
         # Unique project name per company (case-insensitive), so lazy duplicates
         # and re-suggested ideas don't fragment the backlog. Different companies
         # may reuse a name; archived projects don't block reuse.

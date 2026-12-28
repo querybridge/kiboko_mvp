@@ -142,3 +142,45 @@ class NewReturningMeasuredTests(TestCase):
         self.assertAlmostEqual(m['cards']['returning']['delta'], -20.0, places=4)   # 40 vs 50 returning
         self.assertEqual(set(m['charts']['invite']['s1']), {60.0})
         self.assertEqual(set(m['charts']['returning']['s1']), {40.0})
+
+
+class PremiumCardsBehindTheBadgeTests(TestCase):
+    """Unique SKUs and Cherry Pick need Premium (BigQuery) data: without it the cards
+    show "—" under the badge, never a zero with a zero change."""
+
+    def test_non_premium_cards_show_a_dash(self):
+        for live in (True, False):
+            m = ad.build_expand_purchases('LASTMONTH', 'LSTMONTH', live=live, is_premium=False)
+            for cid in ('unique_skus', 'cherry_pick'):
+                hc = m['history'][cid]
+                self.assertEqual(hc['kpi'], DASH, (live, cid))
+                self.assertIsNone(hc['delta'], (live, cid))
+                self.assertEqual({v for _, v in hc['weeks']}, {DASH}, (live, cid))
+                self.assertTrue(hc['premium'], (live, cid))
+
+    def test_premium_company_keeps_its_figures(self):
+        item = {'p': {'orders': 10, 'unique_skus_per_order': 2.5, 'single_sku_orders': 4},
+                's': {'orders': 10, 'unique_skus_per_order': 2.0, 'single_sku_orders': 5}}
+        m = ad.build_expand_purchases('LASTMONTH', 'LSTMONTH', live=True, item=item, is_premium=True)
+        self.assertNotEqual(m['history']['unique_skus']['kpi'], DASH)
+
+
+class ZeroLevelNotAutoFilledTests(TestCase):
+    """A lever level of 0 (nothing uploaded for it) is not offered as the project's
+    current level, and a current level of 0 is refused: the estimate divides by it."""
+
+    def test_baseline_endpoint_leaves_zero_levels_empty(self):
+        admin, co, bu = _company('zlv')
+        self.client.force_login(admin)
+        data = self.client.get(f'/project/estimator-baseline/?vertical={bu.id}').json()
+        self.assertTrue(data['connected'])
+        self.assertEqual(set(data['levels'].values()), {None})   # revenue only: no lever is measured
+        self.assertEqual({len(v) for v in data['weekly'].values()}, {0})
+
+    def test_form_refuses_a_zero_current_level(self):
+        from project.forms import ProjectForm
+        admin, co, bu = _company('zfm')
+        form = ProjectForm(data={'name': 'Faster checkout', 'vertical': bu.id, 'lever': 'cart_completion',
+                                 'target_from': '0', 'target_to': '0.4'}, user=admin, company_id=co.id)
+        form.is_valid()
+        self.assertIn('target_from', form.errors)

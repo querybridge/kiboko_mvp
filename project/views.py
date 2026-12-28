@@ -317,8 +317,9 @@ def estimator_baseline(request):
         'source': {'premium': 'BigQuery', 'standard': 'GA4', 'dailyactual': 'actuals'}[status],
         'window_days': b['window_days'],
         's0_annual': round(b['s0_annual']),
-        'levels': {k: round(v, 6) for k, v in b['levels'].items()},
-        'weekly': {k: [round(x, 6) for x in v] for k, v in b['weekly'].items()},
+        # A lever the data does not measure is left for the user to enter (never 0 or 1.0).
+        'levels': {k: (round(v, 6) if b['measured'][k] else None) for k, v in b['levels'].items()},
+        'weekly': {k: ([round(x, 6) for x in v] if b['measured'][k] else []) for k, v in b['weekly'].items()},
         'min_weeks': impact.PLAUSIBILITY_MIN_WEEKS})
 
 
@@ -595,7 +596,7 @@ def _analyst_baselines(request, project):
             daily = ga4_dashboard.baseline_daily_for_bu(request, bu, DEFAULT_BASELINE_WINDOW)
             b = impact.baselines_from_daily(daily, DEFAULT_BASELINE_WINDOW) if daily else None
             if b:
-                levels = dict(b['levels'])
+                levels = {k: v for k, v in b['levels'].items() if b['measured'][k]}
                 s0 = b['s0_annual']
                 source = {'premium': 'BigQuery', 'standard': 'GA4', 'dailyactual': 'actuals'}[status]
     # The primary lever's current level is the intake baseline (keeps the auto
