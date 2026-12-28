@@ -55,7 +55,7 @@ class RevenueOnlyUploadTests(TestCase):
 
     def test_the_page_says_what_was_not_uploaded(self):
         body = self.client.get('/app/analytics/grow-sales/?period=LASTMONTH').content.decode()
-        self.assertIn('Not in the uploaded data', body)
+        self.assertIn('<strong>Not in the uploaded data:</strong>', body)
         self.assertIn('visits', body)
 
     def test_engagement_cards_show_a_dash(self):
@@ -115,8 +115,9 @@ class SampleCompanyTests(TestCase):
             for url in PAGES + ('/app/',):
                 self.assertIn(SAMPLE, self.client.get(url).content.decode(), url)
             self.assertIn(SAMPLE, self.client.get('/m/story/', HTTP_USER_AGENT=IPHONE).content.decode())
-            hist = self.client.get('/app/analytics/engage-customers/?period=LASTMONTH').context['history']
-            self.assertNotEqual({c['kpi'] for c in hist.values()}, {DASH})
+            resp = self.client.get('/app/analytics/engage-customers/?period=LASTMONTH')
+            self.assertNotEqual({c['kpi'] for c in resp.context['history'].values()}, {DASH})
+            self.assertNotIn('<strong>Not in the uploaded data:</strong>', resp.content.decode())
 
 
 class ConnectedZerosStayZerosTests(TestCase):
