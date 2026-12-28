@@ -663,7 +663,12 @@ def ga4_rows(request, primary_code, compare_code, today=None):
         p_start, p_end, s_start, s_end = _ranges(request, primary_code, compare_code, today)
         by_p = _actual_by_day(verts, p_start, p_end)
         if by_p is None:
-            return None
+            if not _scope_has_actuals(request):
+                return None
+            # Actuals exist, just none in this period: zeros, never sample data.
+            labels = [d.strftime('%m-%d') for d in _range_dates(p_start, p_end)]
+            z = _zero_rows(len(labels))
+            return z, list(z), labels
         rows_p, labels = _bucketize(*_order_days(by_p, p_start, p_end), MAX_POINTS)
         by_s = _actual_by_day(verts, s_start, s_end) or {}
         rows_s = _bucketize_to(_order_days(by_s, s_start, s_end)[0], len(rows_p))
@@ -997,7 +1002,8 @@ def ga4_story_fundamentals(request, primary_code, compare_code, today=None):
         p_start, p_end, s_start, s_end = _ranges(request, primary_code, compare_code, today)
         by_p = _actual_by_day(verts, p_start, p_end)
         if by_p is None:
-            return None
+            # Actuals exist, just none in this period: zeros, never sample data.
+            return (_story_fundamentals({}), _story_fundamentals({})) if _scope_has_actuals(request) else None
 
         by_s = _actual_by_day(verts, s_start, s_end) or {}
         return (_story_fundamentals(_story_totals_from_actual(_period_totals(by_p))),

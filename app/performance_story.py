@@ -327,11 +327,15 @@ def _capitalize(s):
 # Build
 # --------------------------------------------------------------------------
 
-def build_performance_story(primary_code, compare_code, fundamentals=None):
-    """``fundamentals`` optionally supplies real (prim_f, sec_f) fundamentals
-    dicts (e.g. from GA4); otherwise deterministic dummy data is used."""
+def build_performance_story(primary_code, compare_code, fundamentals=None, demo=False):
+    """``fundamentals`` supplies real (prim_f, sec_f) fundamentals dicts (e.g.
+    from GA4). When omitted the story reads zeros; deterministic sample data is
+    used only when the caller asks for it with ``demo=True`` (B-01)."""
     if fundamentals is not None:
         prim_f, sec_f = fundamentals
+    elif not demo:
+        prim_f = dict.fromkeys(_fundamentals(0), 0.0)
+        sec_f = dict(prim_f)
     else:
         seed_p = _seed(primary_code, 'ps-primary')
         seed_s = _seed(primary_code, compare_code, 'ps-secondary')

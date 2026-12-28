@@ -263,13 +263,14 @@ def _pct_change(primary, secondary):
     return ((primary - secondary) / secondary * 100) if secondary else 0
 
 
-def build_metrics(primary_code, compare_code, rows=None):
+def build_metrics(primary_code, compare_code, rows=None, demo=False):
     """Return everything needed to render the Grow Sales dashboard for a
     given (primary period, comparison period) selection.
 
-    ``rows`` optionally supplies REAL data as ``(rows_p, rows_s, labels)`` where
-    each row is a dict with visits/visitors/carts/orders/units/sales (e.g. from
-    GA4). When omitted, deterministic dummy data is generated so the demo works.
+    ``rows`` supplies REAL data as ``(rows_p, rows_s, labels)`` where each row is
+    a dict with visits/visitors/carts/orders/units/sales (e.g. from GA4). When
+    omitted the metrics are zeros; deterministic sample data is generated only
+    when the caller asks for it with ``demo=True`` (B-01: never by default).
     """
     if rows is not None:
         rows_p, rows_s, labels = rows
@@ -277,13 +278,18 @@ def build_metrics(primary_code, compare_code, rows=None):
         days = next((d for c, _, d in PRIMARY_OPTIONS if c == primary_code), 30)
         n = min(days, MAX_POINTS)
 
-        seed_p = _seed(primary_code, 'primary')
-        seed_s = _seed(primary_code, compare_code, 'secondary')
+        if demo:
+            seed_p = _seed(primary_code, 'primary')
+            seed_s = _seed(primary_code, compare_code, 'secondary')
 
-        params_p = _params(seed_p)
-        params_s = _perturb(params_p, seed_s, spread=0.10)
-        rows_p = _daily_series(seed_p, n, params_p)
-        rows_s = _daily_series(seed_s, n, params_s)
+            params_p = _params(seed_p)
+            params_s = _perturb(params_p, seed_s, spread=0.10)
+            rows_p = _daily_series(seed_p, n, params_p)
+            rows_s = _daily_series(seed_s, n, params_s)
+        else:
+            zero = dict.fromkeys(('visits', 'visitors', 'carts', 'orders', 'units', 'sales'), 0.0)
+            rows_p = [dict(zero) for _ in range(n)]
+            rows_s = [dict(zero) for _ in range(n)]
 
         # x-axis labels (MM-DD), ending yesterday
         today = timezone.localdate()
@@ -373,11 +379,11 @@ LEVER_DETAIL_CARD = {
 }
 
 
-def lever_highlights(primary_code, compare_code, rows=None):
+def lever_highlights(primary_code, compare_code, rows=None, demo=False):
     """Best/worst of the six Grow Sales detail levers for a period selection.
     Returns {lever_id: 'win'|'loss'} — biggest positive gainer green, biggest
     negative decliner red, at most one of each (matches Grow Sales exactly)."""
-    pct = build_metrics(primary_code, compare_code, rows=rows)['pct']
+    pct = build_metrics(primary_code, compare_code, rows=rows, demo=demo)['pct']
     deltas = [(lid, pct[key]) for lid, key in LEVER_DELTA_KEYS.items()]
     win_id, win_val = max(deltas, key=lambda kv: kv[1])
     lose_id, lose_val = min(deltas, key=lambda kv: kv[1])
@@ -389,9 +395,9 @@ def lever_highlights(primary_code, compare_code, rows=None):
     return out
 
 
-def _apply_lever_glow(cards, primary_code, compare_code, dashboard, rows=None):
+def _apply_lever_glow(cards, primary_code, compare_code, dashboard, rows=None, demo=False):
     """Mirror the Grow Sales win/loss glow onto this dashboard's matching card."""
-    for lever, state in lever_highlights(primary_code, compare_code, rows=rows).items():
+    for lever, state in lever_highlights(primary_code, compare_code, rows=rows, demo=demo).items():
         dash, card_id = LEVER_DETAIL_CARD[lever]
         if dash == dashboard and card_id in cards:
             cards[card_id]['highlight'] = state
@@ -435,14 +441,14 @@ def _apply_backlog_links(cards):
 # Card assembly for the Grow Sales dashboard
 # ---------------------------------------------------------------------------
 
-def build_grow_sales(primary_code, compare_code, rows=None):
+def build_grow_sales(primary_code, compare_code, rows=None, demo=False):
     """Return (cards, charts) for the Grow Sales dashboard.
 
     `cards` is a dict keyed by card id (each a fully-formatted card for the
     template partial); `charts` is a JSON-serializable dict keyed by the same
     ids carrying the Chart.js series/labels.
     """
-    m = build_metrics(primary_code, compare_code, rows=rows)
+    m = build_metrics(primary_code, compare_code, rows=rows, demo=demo)
     p = m['primary']
     pct = m['pct']
     clabel = compare_label(primary_code, compare_code)
@@ -600,7 +606,7 @@ def build_grow_sales(primary_code, compare_code, rows=None):
     # Period winner / loser highlight: pulse the biggest gaining lever green and
     # the biggest declining lever red (see lever_highlights). The same decision
     # carries to each lever's detail dashboard via _apply_lever_glow.
-    for lever, state in lever_highlights(primary_code, compare_code, rows=rows).items():
+    for lever, state in lever_highlights(primary_code, compare_code, rows=rows, demo=demo).items():
         if lever in cards:
             cards[lever]['highlight'] = state
 
@@ -796,10 +802,10 @@ SPLIT_CARD_BUCKET = {
 }
 
 
-def build_attract_traffic(primary_code, compare_code, rows=None, splits=None):
+def build_attract_traffic(primary_code, compare_code, rows=None, splits=None, demo=False):
     """Attract Traffic dashboard — all area/line charts (visits, visitors,
     device & channel splits)."""
-    m = build_metrics(primary_code, compare_code, rows=rows)
+    m = build_metrics(primary_code, compare_code, rows=rows, demo=demo)
     p, pct = m['primary'], m['pct']
     d = Deck(m['labels'], primary_label(primary_code), compare_label(primary_code, compare_code))
     E = d.eq
@@ -858,6 +864,8 @@ def build_attract_traffic(primary_code, compare_code, rows=None, splits=None):
             real = splits.get(split_key, {}).get(bucket)
         if real:
             total, delta, share, s1 = real['total'], real['delta'], real['share'], real['daily']
+        elif not demo:   # split unavailable: zeros, never sample shares (B-01)
+            total, delta, share, s1 = 0.0, 0.0, 0.0, [0.0] * len(sessions)
         else:
             rnd = random.Random(_seed(primary_code, compare_code, cid))
             total = p['visits'] * share
@@ -868,7 +876,7 @@ def build_attract_traffic(primary_code, compare_code, rows=None, splits=None):
                equation=[E(share * 100, 'percentage', 'of Visits')],
                s1=s1, fmt_kind='integer')
 
-    _apply_lever_glow(d.cards, primary_code, compare_code, 'attract', rows=rows)
+    _apply_lever_glow(d.cards, primary_code, compare_code, 'attract', rows=rows, demo=demo)
     _apply_backlog_links(d.cards)
     return {'cards': d.cards, 'charts': d.charts, 'history': d.history, 'scatter': d.scatter}
 
@@ -897,7 +905,7 @@ HISTORY_SPECS = [
 
 
 def build_engage_customer(primary_code, compare_code, rows=None, eng=None,
-                          live=False, segments=None):
+                          live=False, segments=None, demo=False):
     """Engage Customer dashboard — area charts + KPI/history cards + two
     device/channel close-rate changeplots (scatter).
 
@@ -905,7 +913,7 @@ def build_engage_customer(primary_code, compare_code, rows=None, eng=None,
     engagement history cards from real events/metrics. Without it: illustrative
     dummy (or, when live but unavailable, zeros so gaps are visible).
     """
-    m = build_metrics(primary_code, compare_code, rows=rows)
+    m = build_metrics(primary_code, compare_code, rows=rows, demo=demo)
     p, pct = m['primary'], m['pct']
     n = len(m['labels'])
     d = Deck(m['labels'], primary_label(primary_code), compare_label(primary_code, compare_code))
@@ -1033,6 +1041,9 @@ def build_engage_customer(primary_code, compare_code, rows=None, eng=None,
                          _real_changeplot_charts(segments['device']))
         d.scatter_widget('channel_changeplot', 'engage', 'Channel Close Rate Changeplot',
                          _real_changeplot_charts(segments['channel']))
+    elif not demo:   # segments unavailable: empty changeplots, never sample points (B-01)
+        d.scatter_widget('device_changeplot', 'engage', 'Device Close Rate Changeplot', _real_changeplot_charts({}))
+        d.scatter_widget('channel_changeplot', 'engage', 'Channel Close Rate Changeplot', _real_changeplot_charts({}))
     else:
         devices = ['Desktop', 'Mobile', 'Tablet', 'Other']
         channels = ['Direct', 'Organic Search', 'Paid Search', 'Social', 'Referral', 'Other']
@@ -1047,13 +1058,13 @@ def build_engage_customer(primary_code, compare_code, rows=None, eng=None,
             ]
             d.scatter_widget(wid, 'engage', title, charts)
 
-    _apply_lever_glow(d.cards, primary_code, compare_code, 'engage', rows=rows)
+    _apply_lever_glow(d.cards, primary_code, compare_code, 'engage', rows=rows, demo=demo)
     _apply_backlog_links(d.cards)
     return {'cards': d.cards, 'charts': d.charts, 'history': d.history, 'scatter': d.scatter}
 
 
 def build_expand_purchases(primary_code, compare_code, rows=None, live=False,
-                           item=None, is_premium=False):
+                           item=None, is_premium=False, demo=False):
     """Expand Purchases dashboard — area charts + KPI/history cards + a product
     category AOV changeplot (scatter).
 
@@ -1062,7 +1073,7 @@ def build_expand_purchases(primary_code, compare_code, rows=None, live=False,
         (``item``) and the 'Premium Tier Required' badge is lifted.
       * live (Standard) but not premium -> those cards zero out and keep the badge.
       * dummy/demo -> illustrative values with the badge (a tease)."""
-    m = build_metrics(primary_code, compare_code, rows=rows)
+    m = build_metrics(primary_code, compare_code, rows=rows, demo=demo)
     p, pct = m['primary'], m['pct']
     d = Deck(m['labels'], primary_label(primary_code), compare_label(primary_code, compare_code))
     E = d.eq
@@ -1175,6 +1186,6 @@ def build_expand_purchases(primary_code, compare_code, rows=None, live=False,
     d.scatter_widget('category_changeplot', 'expand', 'Product Category AOV Changeplot',
                      charts, premium=(False if is_premium else live))
 
-    _apply_lever_glow(d.cards, primary_code, compare_code, 'expand', rows=rows)
+    _apply_lever_glow(d.cards, primary_code, compare_code, 'expand', rows=rows, demo=demo)
     _apply_backlog_links(d.cards)
     return {'cards': d.cards, 'charts': d.charts, 'history': d.history, 'scatter': d.scatter}
