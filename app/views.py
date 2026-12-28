@@ -787,7 +787,9 @@ def index(request):
         'total_value': sum(i.get('total_value') or 0 for i in initiatives),
     }
 
+    from app.integrations import ga4_dashboard as _ga4d
     return render(request, 'app/index2.html', {
+        'sample_data': _ga4d.is_sample_data(request),
         'annual_rocks_data': annual_rocks_data,
         'chart_data_mtd': json.dumps(chart_data['mtd']),
         'chart_data_qtd': json.dumps(chart_data['qtd']),
@@ -1788,6 +1790,12 @@ def _analytics_filter(request):
     ctx['signin_prompt'] = ga4_dashboard.signin_prompt(request)
     # No GA4, BigQuery or uploaded actuals: show 'No data connected yet', never generated figures (B-01).
     ctx['no_data'] = not ctx['signin_prompt'] and not ga4_dashboard.is_connected(request)
+    # Option (b): the demo company says "Sample data"; uploads show "—" for what they lack.
+    ctx['sample_data'] = ga4_dashboard.is_sample_data(request)
+    ctx['missing'] = set() if ctx['no_data'] else ga4_dashboard.not_uploaded(request, primary, compare)
+    ctx['not_uploaded_labels'] = [ga4_dashboard.UPLOAD_FIELD_LABELS[f] for f in
+                                  ('visits', 'orders', 'visitors', 'carts', 'units', 'new_visitors',
+                                   'engagement', 'split') if f in ctx['missing']]
     return primary, compare, ctx
 
 
@@ -1819,6 +1827,7 @@ def analytics_grow_sales(request):
     if ctx['no_data']:
         return _no_data_page(request, 'app/analytics/grow_sales.html', ctx)
     cards, charts = ad.build_grow_sales(primary, compare, rows=_ga4_rows(request, primary, compare))
+    ad.mark_not_uploaded({'cards': cards, 'charts': charts}, ctx['missing'])
     # Name the objective each AEE pillar drives, as a separate (contextual) field
     # so the template can style it lighter than the prominent AEE label.
     yr = timezone.localdate().year
@@ -1842,6 +1851,7 @@ def analytics_attract_traffic(request):
         primary, compare,
         rows=_ga4_rows(request, primary, compare),
         splits=ga4_dashboard.ga4_splits(request, primary, compare))
+    ad.mark_not_uploaded(d, ctx['missing'])
     ctx.update({
         'cards': d['cards'],
         'charts_json': json.dumps(d['charts']),
@@ -1863,6 +1873,7 @@ def analytics_engage_customers(request):
         eng=ga4_dashboard.ga4_engage_metrics(request, primary, compare),
         live=ga4_dashboard.is_connected(request),
         segments=ga4_dashboard.ga4_segments(request, primary, compare))
+    ad.mark_not_uploaded(d, ctx['missing'])
     ctx.update({
         'cards': d['cards'],
         'history': d['history'],
@@ -1881,7 +1892,8 @@ def analytics_performance_story(request):
     if ctx['no_data']:
         return _no_data_page(request, 'app/analytics/performance_story.html', ctx)
     fundamentals = ga4_dashboard.ga4_story_fundamentals(request, primary, compare)
-    ctx.update(ps.build_performance_story(primary, compare, fundamentals=fundamentals))
+    ctx.update(ps.mark_not_uploaded(ps.build_performance_story(primary, compare, fundamentals=fundamentals),
+                                    ctx['missing']))
     ctx['groups'] = ps.aee_groups(ctx['sections'])
     return render(request, 'app/analytics/performance_story.html', ctx)
 
@@ -1900,6 +1912,7 @@ def analytics_expand_purchases(request):
         live=ga4_dashboard.is_connected(request),
         item=ga4_dashboard.ga4_item_metrics(request, primary, compare),
         is_premium=is_premium)
+    ad.mark_not_uploaded(d, ctx['missing'])
     ctx.update({
         'cards': d['cards'],
         'history': d['history'],

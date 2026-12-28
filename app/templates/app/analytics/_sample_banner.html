@@ -1,0 +1,5 @@
+{# Fixed, unmissable label for a sample-data company (KIBOKO_SAMPLE_DATA_COMPANY_IDS). Expects tenancy_current_company. #}
+<div class="sample-data-banner" role="note">
+  <i class="fa fa-flask"></i>
+  <span><strong>Sample data.</strong> The figures for {% if tenancy_current_company %}{{ tenancy_current_company.name }}{% else %}this company{% endif %} are generated for demonstration and are not real results.</span>
+</div>

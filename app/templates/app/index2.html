@@ -317,6 +317,9 @@
 </style>
 
   <div class="right_col" role="main">
+  {% if sample_data %}
+  <div role="note" style="display:flex;gap:12px;align-items:center;margin:8px 0 18px;padding:14px 18px;border-radius:12px;border:2px solid #E0A526;background:rgba(224,165,38,.16);font-size:15px;"><i class="fa fa-flask" style="font-size:22px;color:#E0A526;"></i><span><strong>Sample data.</strong> The figures for {% if tenancy_current_company %}{{ tenancy_current_company.name }}{% else %}this company{% endif %} are generated for demonstration and are not real results.</span></div>
+  {% endif %}
    <div class="container">
    	  <div class="row">
    	  	   	{% comment %}Removed for phase 1: static placeholder panels (Revenue Trend, 3 Core Objectives). A Django comment, so the markup is never sent.

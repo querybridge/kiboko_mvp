@@ -16,6 +16,7 @@
     <div class="clearfix"></div>
 
     {% include "app/analytics/_filter.html" %}
+    {% if sample_data %}{% include "app/analytics/_sample_banner.html" %}{% endif %}{% if not_uploaded_labels %}{% include "app/analytics/_not_uploaded_note.html" %}{% endif %}
     {% if signin_prompt %}{% include "app/analytics/_signin_banner.html" %}{% elif no_data %}{% include "app/analytics/_no_data_banner.html" %}{% else %}
 
     <!-- Section 1: AOV + Units per Order / Avg Unit Price -->

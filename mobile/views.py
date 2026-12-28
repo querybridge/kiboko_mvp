@@ -489,7 +489,8 @@ def story(request):
     primary, compare, ctx = _analytics_filter(request)
     if not ctx['no_data']:
         fundamentals = ga4_dashboard.ga4_story_fundamentals(request, primary, compare)
-        ctx.update(ps.build_performance_story(primary, compare, fundamentals=fundamentals))
+        ctx.update(ps.mark_not_uploaded(ps.build_performance_story(primary, compare, fundamentals=fundamentals),
+                                        ctx['missing']))
         ctx['groups'] = ps.aee_groups(ctx['sections'])
     ctx['primary_options'] = [o for o in ctx['primary_options'] if o[0] != 'CUSTOM']
     return render(request, 'mobile/story.html', dict(_nav(request, 'story'), **ctx, title='Performance'))

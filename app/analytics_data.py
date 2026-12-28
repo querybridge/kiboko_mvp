@@ -354,6 +354,51 @@ def build_metrics(primary_code, compare_code, rows=None, demo=False):
 
 
 # ---------------------------------------------------------------------------
+# "Not in the uploaded data": the fields each card needs (B-01, option b)
+# ---------------------------------------------------------------------------
+
+NOT_UPLOADED = '\u2014'
+_CORE = {'visits', 'orders'}
+CARD_NEEDS = {
+    'grow_sales': set(),
+    'attract': {'visits'}, 'attract_traffic': {'visits'}, 'attract_visits': {'visits', 'visitors'},
+    'attract_visitors': {'visitors'}, 'visitors': {'visitors'}, 'encourage': {'visits', 'visitors'},
+    'invite': {'new_visitors'}, 'returning': {'new_visitors'}, 'pct_returning': {'new_visitors'},
+    'engage': _CORE, 'engage_close_rate': _CORE, 'attract_engage': {'orders'}, 'engage_expand': {'visits'},
+    'engage_cart_creation': {'carts', 'visits'}, 'interest': {'carts', 'visits'}, 'interest_big': {'carts', 'visits'},
+    'engage_cart_completion': {'orders', 'carts'}, 'convince': {'orders', 'carts'}, 'convince_big': {'orders', 'carts'},
+    'carts_per_pdp': {'engagement'}, 'orders_per_pdp': {'engagement'}, 'cart_views': {'engagement'},
+    'checkout_views': {'engagement'}, 'billing_shipping_views': {'engagement'},
+    'expand': {'orders'}, 'expand_two': {'orders'}, 'expand_aov': {'orders'},
+    'expand_units_per_order': {'units', 'orders'}, 'inspire': {'units', 'orders'}, 'inspire_big': {'units', 'orders'},
+    'expand_avg_unit_price': {'units'}, 'enhance': {'units'}, 'enhance_big': {'units'}, 'total_units': {'units'},
+}
+HISTORY_NEEDS = {'unique_skus': set(), 'cherry_pick': set()}   # Premium-tier cards keep their badge
+
+
+def mark_not_uploaded(result, missing):
+    """Show "—" (and no delta, equation or line) on every card that needs a field
+    the uploaded data does not carry. `result` holds 'cards', 'charts' and
+    optionally 'history'; it is changed in place and returned."""
+    if not missing:
+        return result
+    charts = result.get('charts') or {}
+    for cid, card in (result.get('cards') or {}).items():
+        needs = CARD_NEEDS.get(cid, {'split'} if cid.startswith(('dev_', 'ch_')) else {'visits'})
+        if needs & missing:
+            card.update({'kpi': NOT_UPLOADED, 'kpi_tooltip': '', 'delta': None, 'delta_str': '',
+                         'equation': [], 'equation_result': None, 'result': None, 'not_uploaded': True})
+            if cid in charts:
+                charts[cid]['s1'] = []
+                charts[cid].pop('s2', None)
+    for cid, hc in (result.get('history') or {}).items():
+        if HISTORY_NEEDS.get(cid, {'engagement'}) & missing:
+            hc.update({'kpi': NOT_UPLOADED, 'delta': None, 'delta_str': '', 'equation': [],
+                       'weeks': [(w, NOT_UPLOADED) for w, _ in hc.get('weeks', [])], 'not_uploaded': True})
+    return result
+
+
+# ---------------------------------------------------------------------------
 # Winner / loser glow shared between Grow Sales and the detail dashboards
 # ---------------------------------------------------------------------------
 
@@ -812,8 +857,19 @@ def build_attract_traffic(primary_code, compare_code, rows=None, splits=None, de
 
     new_pct = p['new_users'] / p['visitors'] * 100 if p['visitors'] else 0
     ret_pct = p['returning_users'] / p['visitors'] * 100 if p['visitors'] else 0
-    new_daily = [round(v * 0.62, 2) for v in m['daily']['totalUsers']]
-    ret_daily = [round(v * 0.38, 2) for v in m['daily']['totalUsers']]
+    sec = m['secondary']
+    # Measured from the rows (GA4 carries new visitors per day); the fixed 62/38
+    # split and offsets from the visitor change are for demo data only (B-01).
+    rows_p = (rows or (None,))[0]
+    if rows_p and 'new_visitors' in rows_p[0]:
+        new_daily = [round(r.get('new_visitors', 0), 2) for r in rows_p]
+        ret_daily = [round(r['visitors'] - r.get('new_visitors', 0), 2) for r in rows_p]
+    else:
+        share = 0.62 if demo else 0.0
+        new_daily = [round(v * share, 2) for v in m['daily']['totalUsers']]
+        ret_daily = [round(v * (1 - share), 2) if demo else 0.0 for v in m['daily']['totalUsers']]
+    new_delta = _pct_change(p['new_users'], sec['new_users'])
+    ret_delta = _pct_change(p['returning_users'], sec['returning_users'])
 
     # ATTRACT / Visits  (comparison)
     d.card('attract_visits', 'attract', 'ATTRACT', 'VISITS',
@@ -828,11 +884,11 @@ def build_attract_traffic(primary_code, compare_code, rows=None, splits=None, de
 
     # INVITE / RETURNING / ENCOURAGE
     d.card('invite', 'attract', 'INVITE', 'NEW VISITORS',
-           kpi_val=p['new_users'], kpi_kind='integer', delta=pct['total_visitor'] + 1.2,
+           kpi_val=p['new_users'], kpi_kind='integer', delta=new_delta,
            equation=[E(new_pct, 'percentage', 'of Visitors')],
            s1=new_daily, fmt_kind='integer')
     d.card('returning', 'attract', '', 'RETURNING VISITORS',
-           kpi_val=p['returning_users'], kpi_kind='integer', delta=pct['total_visitor'] - 0.8,
+           kpi_val=p['returning_users'], kpi_kind='integer', delta=ret_delta,
            equation=[E(ret_pct, 'percentage', 'of Visitors')],
            s1=ret_daily, fmt_kind='integer')
     d.card('encourage', 'attract', 'ENCOURAGE', 'VISITS PER VISITOR',

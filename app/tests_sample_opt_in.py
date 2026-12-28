@@ -165,7 +165,7 @@ class NoFixedDeviceChannelMixTests(TestCase):
     def test_attract_split_cards_are_zero(self):
         cards = self.client.get('/app/analytics/attract-traffic/?period=LASTMONTH').context['cards']
         for cid in ('dev_desktop', 'dev_mobile', 'ch_direct', 'ch_organic'):
-            self.assertIn(cards[cid]['kpi'], ('0', '0.00'), cid)
+            self.assertIn(cards[cid]['kpi'], ('0', '0.00', '\u2014'), cid)   # zero, or "not uploaded" (option b)
 
     def test_engage_changeplots_have_no_points(self):
         scatter = self.client.get('/app/analytics/engage-customers/?period=LASTMONTH').context['scatter']

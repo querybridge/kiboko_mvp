@@ -170,6 +170,13 @@ CACHES = {
 }
 
 
+# Companies whose analytics are sample data (the demo company): they keep the
+# uploaded-actuals estimates and every analytics page says "Sample data". Every
+# other company sees only what its data carries. Comma-separated company ids.
+KIBOKO_SAMPLE_DATA_COMPANY_IDS = frozenset(
+    int(c) for c in os.environ.get('KIBOKO_SAMPLE_DATA_COMPANY_IDS', '').split(',') if c.strip().isdigit())
+
+
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
 

@@ -15,6 +15,9 @@
   </label>
 </form>
 
+{% if sample_data %}
+<div class="m-card m-sample-data" role="note"><b>Sample data.</b> The figures for {{ tenancy_current_company.name }} are generated for demonstration and are not real results.</div>
+{% endif %}
 {% if signin_prompt %}
 <div class="m-card m-signin">
   <i class="fa fa-line-chart"></i>

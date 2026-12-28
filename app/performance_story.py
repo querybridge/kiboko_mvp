@@ -434,3 +434,33 @@ def aee_groups(sections):
         if g is not None:
             g['lag'].extend(r for r in s['rows'] if r['key'] not in placed)
     return groups
+
+
+# "Not in the uploaded data": the fields each Storyboard row needs (B-01, option b).
+STORY_NEEDS = {
+    'visitors': {'visitors'}, 'new_visitor_visit': {'new_visitors'}, 'returning_visitor_visit': {'new_visitors'},
+    'visits_per_visitor': {'visits', 'visitors'}, 'visits': {'visits'},
+    'bounce_rate': {'engagement'}, 'unbounced_visits': {'engagement'}, 'visit_duration': {'engagement'},
+    'pages_per_visit': {'engagement'}, 'category_pv_per_visit': {'engagement'}, 'pdp_per_visit': {'engagement'},
+    'cart_to_detail': {'engagement', 'carts'}, 'cart_creation_rate': {'carts', 'visits'},
+    'unbounced_cart_creation_rate': {'engagement', 'carts'}, 'carts_created': {'carts'},
+    'cart_views': {'engagement'}, 'checkout_views': {'engagement'}, 'billing_shipping_views': {'engagement'},
+    'cart_completion_rate': {'orders', 'carts'}, 'carts_completed': {'orders'},
+    'close_rate': {'orders', 'visits'}, 'unbounced_close_rate': {'orders', 'engagement'},
+    'cherry_pick_rate': {'engagement'}, 'units_per_order': {'units', 'orders'}, 'ordered_quantity': {'units'},
+    'avg_unit_price': {'units'}, 'avg_order_value': {'orders'}, 'total_sales': set(),
+}
+
+
+def mark_not_uploaded(story, missing):
+    """Show "\u2014" on every Storyboard row that needs a field the uploaded data
+    does not carry; Total Sales always shows. Changes `story` in place."""
+    if not missing:
+        return story
+    for section in story.get('sections', []):
+        for row in section['rows']:
+            if STORY_NEEDS.get(row['key'], {'visits'}) & missing:
+                row.update({'value': '\u2014', 'pct': '', 'pct_color': '',
+                            'message': 'Not in the uploaded data.', 'not_uploaded': True})
+    return story
+

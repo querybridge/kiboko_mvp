@@ -1,0 +1,5 @@
+{# Lists what the uploaded data does not carry; those cards show a dash. Expects not_uploaded_labels. #}
+<div class="not-uploaded-note" role="note">
+  <i class="fa fa-info-circle"></i>
+  <span><strong>Not in the uploaded data:</strong> {{ not_uploaded_labels|join:", " }}. Cards that need them show &mdash;. Connect Google Analytics on Data Connection to fill them.</span>
+</div>

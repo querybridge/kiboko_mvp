@@ -515,10 +515,27 @@ DA_CHECKOUT_PER_ORDER = 1.3
 DA_SHIPPING_PER_ORDER = 1.1
 
 
-def _fund_from_actual(revenue, visits, orders, visitors=None, carts=None, units=None):
+def is_sample_company(company_id):
+    """True for a company named in KIBOKO_SAMPLE_DATA_COMPANY_IDS (the demo company)."""
+    from django.conf import settings
+    try:
+        return int(company_id) in getattr(settings, 'KIBOKO_SAMPLE_DATA_COMPANY_IDS', frozenset())
+    except (TypeError, ValueError):
+        return False
+
+
+def is_sample_data(request):
+    return is_sample_company(_scope_ids(request)[0])
+
+
+def _fund_from_actual(revenue, visits, orders, visitors=None, carts=None, units=None, estimate=True):
     """Fundamentals from one DailyActual row. visitors / carts / units are used
-    when recorded, else estimated from visits / orders with the fixed DA_ ratios."""
+    when recorded; else, only for a sample-data company (estimate=True), estimated
+    from visits / orders with the fixed DA_ ratios, and 0 otherwise."""
     visits = float(visits or 0); orders = float(orders or 0); revenue = float(revenue or 0)
+    if not estimate:
+        return {'visits': visits, 'visitors': float(visitors or 0), 'new_visitors': 0.0,
+                'carts': float(carts or 0), 'orders': orders, 'units': float(units or 0), 'sales': revenue}
     if visitors is None:
         visitors = visits / DA_SESSIONS_PER_VISITOR if visits else 0.0
     if carts is None:
@@ -551,7 +568,7 @@ def _scoped_verticals(request):
     return list(qs)
 
 
-def _actual_by_day(verticals, start, end):
+def _actual_by_day(verticals, start, end, estimate=True):
     """{'YYYYMMDD': fundamentals} from DailyActual summed over verticals, or None
     when there are no rows in range."""
     from app.models import DailyActual
@@ -560,7 +577,7 @@ def _actual_by_day(verticals, start, end):
     agg = {}
     for a in DailyActual.objects.filter(vertical__in=verticals, date__range=(start, end)):
         # Per row, so a unit with recorded funnel counts and one without still sum right.
-        f = _fund_from_actual(a.revenue, a.visits, a.orders, a.visitors, a.carts, a.units)
+        f = _fund_from_actual(a.revenue, a.visits, a.orders, a.visitors, a.carts, a.units, estimate)
         acc = agg.setdefault(a.date.strftime('%Y%m%d'), dict.fromkeys(_FUND_KEYS, 0.0))
         for k in _FUND_KEYS:
             acc[k] += f[k]
@@ -571,6 +588,43 @@ def _scope_has_actuals(request):
     from app.models import DailyActual
     verts = _scoped_verticals(request)
     return bool(verts) and DailyActual.objects.filter(vertical__in=verts).exists()
+
+
+# What an upload can lack, in the words the "Not in the uploaded data" note uses.
+UPLOAD_FIELD_LABELS = {'visits': 'visits', 'orders': 'orders', 'visitors': 'visitors',
+                       'carts': 'carts', 'units': 'units', 'new_visitors': 'new vs returning visitors',
+                       'engagement': 'engagement and page views', 'split': 'device and channel'}
+
+
+def not_uploaded(request, primary_code, compare_code, today=None):
+    """The fields the scope's data does not carry, for a company whose data comes
+    from uploads (no GA4 or BigQuery connection) and that is not a sample-data
+    company; else an empty set. A connected company's real zeros stay zeros.
+    Visits or orders count as not uploaded when they are zero on every day of the
+    period (a store cannot have revenue with no visits); visitors, carts and units
+    when no day records them; uploads never carry new visitors, engagement or a
+    device/channel split."""
+    if _premium_connection(request) is not None or _connected_scope(request) is not None:
+        return set()
+    if is_sample_data(request):
+        return set()
+    from app.models import DailyActual
+    verts = _scoped_verticals(request)
+    if not verts:
+        return set()
+    today = _da_today(verts, today or timezone.localdate())
+    p_start, p_end, _s, _e = _ranges(request, primary_code, compare_code, today)
+    qs = DailyActual.objects.filter(vertical__in=verts, date__range=(p_start, p_end))
+    if not qs.exists():
+        return set()
+    missing = {'new_visitors', 'engagement', 'split'}
+    for f in ('visits', 'orders'):
+        if not qs.exclude(**{f: 0}).exists():
+            missing.add(f)
+    for f in ('visitors', 'carts', 'units'):
+        if not qs.exclude(**{f + '__isnull': True}).exclude(**{f: 0}).exists():
+            missing.add(f)
+    return missing
 
 
 def _period_totals(by_day):
@@ -645,7 +699,8 @@ def ga4_rows(request, primary_code, compare_code, today=None):
         verts = _scoped_verticals(request)
         today = _da_today(verts, today)          # anchor to the latest actual day
         p_start, p_end, s_start, s_end = _ranges(request, primary_code, compare_code, today)
-        by_p = _actual_by_day(verts, p_start, p_end)
+        est = is_sample_data(request)
+        by_p = _actual_by_day(verts, p_start, p_end, est)
         if by_p is None:
             if not _scope_has_actuals(request):
                 return None
@@ -654,7 +709,7 @@ def ga4_rows(request, primary_code, compare_code, today=None):
             z = _zero_rows(len(labels))
             return z, list(z), labels
         rows_p, labels = _bucketize(*_order_days(by_p, p_start, p_end), MAX_POINTS)
-        by_s = _actual_by_day(verts, s_start, s_end) or {}
+        by_s = _actual_by_day(verts, s_start, s_end, est) or {}
         rows_s = _bucketize_to(_order_days(by_s, s_start, s_end)[0], len(rows_p))
         return rows_p, rows_s, labels
     identity, property_ids, stream_id = sc
@@ -792,7 +847,10 @@ def ga4_engage_metrics(request, primary_code, compare_code, today=None):
         return _bq_engage_metrics(request, bqp, primary_code, compare_code, today)
     sc = _connected_scope(request)
     if sc is None:
-        # DailyActual fallback (best-effort funnel) before dummy.
+        # DailyActual fallback (best-effort funnel), for a sample-data company only:
+        # uploads carry no engagement, so for anyone else it is unavailable.
+        if not is_sample_data(request):
+            return None
         verts = _scoped_verticals(request)
         today = _da_today(verts, today or timezone.localdate())   # anchor to the latest actual day
         p_start, p_end, s_start, s_end = _ranges(request, primary_code, compare_code, today)
@@ -923,13 +981,19 @@ def _story_fundamentals(t):
 STORY_TOTALS_KEYS = STORY_GA4_METRICS + STORY_EVENT_NAMES
 
 
-def _story_totals_from_actual(t):
+def _story_totals_from_actual(t, estimate=True):
     """STORY totals dict from summed DailyActual fundamentals (_period_totals), so
     the Storyboard's Sales / Visits / Close Rate / AOV and lever rows match Grow
     Sales exactly. Engagement/funnel views are best-effort approximations
     (item/event-level data needs GA4 or BigQuery)."""
     v, o, r = t['visits'], t['orders'], t['sales']
     visitors, carts = t['visitors'], t['carts']
+    if not estimate:   # uploads carry no engagement or funnel views: zeros, shown as "—"
+        return {'sessions': v, 'totalUsers': visitors, 'newUsers': 0.0, 'engagedSessions': 0.0,
+                'userEngagementDuration': 0.0, 'screenPageViews': 0.0, 'addToCarts': carts,
+                'ecommercePurchases': o, 'itemsPurchased': t['units'], 'purchaseRevenue': r,
+                'view_item': 0.0, 'view_item_list': 0.0, 'view_cart': 0.0, 'begin_checkout': 0.0,
+                'add_shipping_info': 0.0}
     return {
         'sessions': v, 'totalUsers': visitors, 'newUsers': visitors * DA_NEW_VISITOR_SHARE,
         'engagedSessions': v * DA_ENGAGED_SESSION_SHARE,
@@ -977,14 +1041,15 @@ def ga4_story_fundamentals(request, primary_code, compare_code, today=None):
         verts = _scoped_verticals(request)
         today = _da_today(verts, today)          # anchor to the latest actual day
         p_start, p_end, s_start, s_end = _ranges(request, primary_code, compare_code, today)
-        by_p = _actual_by_day(verts, p_start, p_end)
+        est = is_sample_data(request)
+        by_p = _actual_by_day(verts, p_start, p_end, est)
         if by_p is None:
             # Actuals exist, just none in this period: zeros, never sample data.
             return (_story_fundamentals({}), _story_fundamentals({})) if _scope_has_actuals(request) else None
 
-        by_s = _actual_by_day(verts, s_start, s_end) or {}
-        return (_story_fundamentals(_story_totals_from_actual(_period_totals(by_p))),
-                _story_fundamentals(_story_totals_from_actual(_period_totals(by_s))))
+        by_s = _actual_by_day(verts, s_start, s_end, est) or {}
+        return (_story_fundamentals(_story_totals_from_actual(_period_totals(by_p), est)),
+                _story_fundamentals(_story_totals_from_actual(_period_totals(by_s), est)))
     identity, property_ids, stream_id = sc
     p_start, p_end, s_start, s_end = _ranges(request, primary_code, compare_code, today)
 
@@ -1170,7 +1235,8 @@ def baseline_daily_for_bu(request, business_unit, days, end=None):
     start = end - datetime.timedelta(days=days - 1)
 
     if status == 'dailyactual':
-        by_day = _actual_by_day([business_unit], start, end)   # {'YYYYMMDD': fund}
+        by_day = _actual_by_day([business_unit], start, end,
+                                is_sample_company(business_unit.company_id))   # {'YYYYMMDD': fund}
         if not by_day:
             return None
         return {f'{k[:4]}-{k[4:6]}-{k[6:8]}': rec for k, rec in by_day.items()}

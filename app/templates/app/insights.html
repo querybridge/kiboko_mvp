@@ -37,6 +37,7 @@
   {% endif %}
 
   {% include "app/analytics/_filter.html" %}
+  {% if sample_data %}{% include "app/analytics/_sample_banner.html" %}{% endif %}{% if not_uploaded_labels %}{% include "app/analytics/_not_uploaded_note.html" %}{% endif %}
   {% if no_data %}{% include "app/analytics/_no_data_banner.html" %}{% else %}
   <p class="ins-intro">The six sales levers (Visitors, Visits per Visitor, Cart Creation, Cart Completion,
      Units per Order, Average Unit Price) whose move versus the comparison period is

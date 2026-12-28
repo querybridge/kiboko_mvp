@@ -438,6 +438,7 @@ input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 
 .m-story-val { font: 650 15px var(--display); }
 .m-story-line .m-pct { min-width: 58px; text-align: right; }
 .m-story-row p { margin: 3px 0 0; font-size: 13.5px; color: var(--text-3); line-height: 1.4; }
+.m-sample-data { border: 2px solid #E0A526; background: rgba(224,165,38,.16); }
 .m-signin { text-align: center; }
 .m-signin > .fa { font-size: 28px; color: var(--accent); }
 .m-signin p { color: var(--text-2); }
