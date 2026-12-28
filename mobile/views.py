@@ -487,10 +487,11 @@ def story(request):
     from app.integrations import ga4_dashboard
     from app.views import _analytics_filter
     primary, compare, ctx = _analytics_filter(request)
-    fundamentals = ga4_dashboard.ga4_story_fundamentals(request, primary, compare)
-    ctx.update(ps.build_performance_story(primary, compare, fundamentals=fundamentals))
+    if not ctx['no_data']:
+        fundamentals = ga4_dashboard.ga4_story_fundamentals(request, primary, compare)
+        ctx.update(ps.build_performance_story(primary, compare, fundamentals=fundamentals))
+        ctx['groups'] = ps.aee_groups(ctx['sections'])
     ctx['primary_options'] = [o for o in ctx['primary_options'] if o[0] != 'CUSTOM']
-    ctx['groups'] = ps.aee_groups(ctx['sections'])
     return render(request, 'mobile/story.html', dict(_nav(request, 'story'), **ctx, title='Performance'))
 
 

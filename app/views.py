@@ -1786,6 +1786,8 @@ def _analytics_filter(request):
     }
     from app.integrations import ga4_dashboard
     ctx['signin_prompt'] = ga4_dashboard.signin_prompt(request)
+    # No GA4, BigQuery or uploaded actuals: show 'No data connected yet', never generated figures (B-01).
+    ctx['no_data'] = not ctx['signin_prompt'] and not ga4_dashboard.is_connected(request)
     return primary, compare, ctx
 
 
@@ -1802,11 +1804,20 @@ def _ga4_rows(request, primary, compare):
     return ga4_dashboard.ga4_rows(request, primary, compare)
 
 
+def _no_data_page(request, template, ctx):
+    """Render an analytics page in its 'No data connected yet' state: no cards
+    and empty chart data, so nothing generated reaches the page (B-01)."""
+    ctx.update({'charts_json': '{}', 'scatter_json': '{}'})
+    return render(request, template, ctx)
+
+
 @login_required
 def analytics_grow_sales(request):
     from app import analytics_data as ad
     from strategy.models import Objective
     primary, compare, ctx = _analytics_filter(request)
+    if ctx['no_data']:
+        return _no_data_page(request, 'app/analytics/grow_sales.html', ctx)
     cards, charts = ad.build_grow_sales(primary, compare, rows=_ga4_rows(request, primary, compare))
     # Name the objective each AEE pillar drives, as a separate (contextual) field
     # so the template can style it lighter than the prominent AEE label.
@@ -1825,6 +1836,8 @@ def analytics_attract_traffic(request):
     from app import analytics_data as ad
     from app.integrations import ga4_dashboard
     primary, compare, ctx = _analytics_filter(request)
+    if ctx['no_data']:
+        return _no_data_page(request, 'app/analytics/attract_traffic.html', ctx)
     d = ad.build_attract_traffic(
         primary, compare,
         rows=_ga4_rows(request, primary, compare),
@@ -1842,6 +1855,8 @@ def analytics_engage_customers(request):
     from app import analytics_data as ad
     from app.integrations import ga4_dashboard
     primary, compare, ctx = _analytics_filter(request)
+    if ctx['no_data']:
+        return _no_data_page(request, 'app/analytics/engage_customers.html', ctx)
     d = ad.build_engage_customer(
         primary, compare,
         rows=_ga4_rows(request, primary, compare),
@@ -1863,6 +1878,8 @@ def analytics_performance_story(request):
     from app import performance_story as ps
     from app.integrations import ga4_dashboard
     primary, compare, ctx = _analytics_filter(request)
+    if ctx['no_data']:
+        return _no_data_page(request, 'app/analytics/performance_story.html', ctx)
     fundamentals = ga4_dashboard.ga4_story_fundamentals(request, primary, compare)
     ctx.update(ps.build_performance_story(primary, compare, fundamentals=fundamentals))
     ctx['groups'] = ps.aee_groups(ctx['sections'])
@@ -1873,6 +1890,8 @@ def analytics_performance_story(request):
 def analytics_expand_purchases(request):
     from app import analytics_data as ad
     primary, compare, ctx = _analytics_filter(request)
+    if ctx['no_data']:
+        return _no_data_page(request, 'app/analytics/expand_purchases.html', ctx)
     from app.integrations import ga4_dashboard
     is_premium = ga4_dashboard._premium_connection(request) is not None
     d = ad.build_expand_purchases(
@@ -2919,10 +2938,13 @@ def insights(request):
     from app import analytics_data as ad, insights as I
     from app.integrations import ga4_dashboard
     primary, compare, ctx = _analytics_filter(request)
-    rows = _ga4_rows(request, primary, compare)
-    metrics = ad.build_metrics(primary, compare, rows=rows)
-    weekly = ga4_dashboard.scope_weekly_levers(request)
-    wins, losses = I.classify(metrics, weekly)
+    if ctx['no_data']:
+        wins, losses, weekly = [], [], None
+    else:
+        rows = _ga4_rows(request, primary, compare)
+        metrics = ad.build_metrics(primary, compare, rows=rows)
+        weekly = ga4_dashboard.scope_weekly_levers(request)
+        wins, losses = I.classify(metrics, weekly)
     # On "All Business Units" each Add Project must pick one: a project is sized
     # and measured against its own unit's data, never added company-wide.
     bu_choices = [] if scoped_vertical_id(request) else ga4_dashboard._scoped_verticals(request)

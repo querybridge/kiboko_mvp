@@ -1,0 +1,12 @@
+{# Shown instead of the dashboard when the scoped company has no data connected (no GA4, BigQuery or uploaded actuals). #}
+{# Expects tenancy_current_company. Never shows generated figures. #}
+<div class="signin-banner">
+  <div class="signin-banner-inner">
+    <i class="fa fa-plug signin-banner-icon"></i>
+    <div class="signin-banner-text">
+      <div class="signin-banner-title">No data connected yet</div>
+      <div class="signin-banner-sub">Connect Google Analytics to see{% if tenancy_current_company %} {{ tenancy_current_company.name }}'s{% else %} your{% endif %} numbers here.</div>
+    </div>
+    <a href="{% url 'app:data_connection' %}" class="btn btn-primary"><i class="fa fa-plug"></i>&nbsp; Connect data</a>
+  </div>
+</div>

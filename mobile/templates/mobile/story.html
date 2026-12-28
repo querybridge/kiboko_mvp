@@ -21,6 +21,11 @@
   <p><b>Live data available</b>Sign in with Google to see {{ tenancy_current_company.name }}'s live data.</p>
   <a class="m-btn m-btn-primary" href="{% url 'google_login' %}"><i class="fa fa-google"></i> Sign in with Google</a>
 </div>
+{% elif no_data %}
+<div class="m-card m-signin">
+  <i class="fa fa-plug"></i>
+  <p><b>No data connected yet</b>Connect Google Analytics on the desktop site to see {{ tenancy_current_company.name }}'s numbers here.</p>
+</div>
 {% else %}
 <div class="m-card m-story-hero m-g-grow">
   <span class="m-eyebrow">Total sales · {{ primary_label }}</span>

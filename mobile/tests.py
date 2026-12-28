@@ -129,6 +129,10 @@ class PageTests(MobileBase):
         self.assertEqual(self.client.get('/')['Location'], '/app/home/')
 
     def test_story_groups_attract_engage_expand(self):
+        from app.models import DailyActual
+        today = timezone.localdate()   # real actuals: a company with no data sees "No data connected yet" (B-01)
+        DailyActual.objects.bulk_create([DailyActual(vertical=self.bu, date=today - timedelta(days=i),
+                                                     revenue=1000, visits=500, orders=10) for i in range(1, 400)])
         groups = self.phone_get('/m/story/').context['groups']
         self.assertEqual([g['name'] for g in groups], ['Attract', 'Engage', 'Expand'])
         self.assertEqual([[s['name'] for s in g['subs']] for g in groups],

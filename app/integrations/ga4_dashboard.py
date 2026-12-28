@@ -42,7 +42,15 @@ def _scope_ids(request):
     def pick(param, key):
         v = request.GET.get(param)
         return v if v is not None else request.session.get(key)
-    return (pick('company', 'scope_company'),
+    company = pick('company', 'scope_company')
+    if company is None:
+        # Nothing selected yet (e.g. the first page after sign-in): use the
+        # user's default company, as the top-bar selector does, so a company
+        # with data is never shown as "No data connected yet".
+        from business_unit.scope import NO_ACCESS, scoped_company_id
+        cid = scoped_company_id(request)
+        company = None if cid == NO_ACCESS else cid
+    return (company,
             pick('vertical', 'scope_vertical'),
             pick('website', 'scope_website'))
 

@@ -73,7 +73,7 @@
     <div class="clearfix"></div>
 
     {% include "app/analytics/_filter.html" %}
-    {% if signin_prompt %}{% include "app/analytics/_signin_banner.html" %}{% else %}
+    {% if signin_prompt %}{% include "app/analytics/_signin_banner.html" %}{% elif no_data %}{% include "app/analytics/_no_data_banner.html" %}{% else %}
 
     <div class="ps-toolbar">
       <div class="ps-colhead">
