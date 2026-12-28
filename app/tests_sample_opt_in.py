@@ -132,3 +132,41 @@ class NoNoiseOnRealDataTests(TestCase):
     def test_demo_keeps_sample_data(self):
         m = ad.build_engage_customer('THISMONTH', 'LSTMONTH', demo=True)
         self.assertTrue(any(w['charts'][0]['points'] for w in m['scatter'].values()))
+
+
+class FunnelViewsNotFromMultipliersTests(TestCase):
+    """B8: with real orders but no engagement data, cart, checkout and billing views
+    are not orders x a fixed multiplier; they read zero unless demo data is asked for."""
+
+    def test_views_are_zero_without_engagement_data(self):
+        row = {'visits': 500.0, 'visitors': 400.0, 'carts': 25.0, 'orders': 10.0, 'units': 15.0, 'sales': 1000.0}
+        rows = ([dict(row) for _ in range(30)], [dict(row) for _ in range(30)], ['%02d' % i for i in range(30)])
+        m = ad.build_engage_customer('LASTMONTH', 'LSTMONTH', rows=rows, live=True)
+        for cid in ('cart_views', 'checkout_views', 'billing_shipping_views'):
+            self.assertEqual(set(m['charts'][cid]['s1']), {0.0}, cid)
+
+
+class NoFixedDeviceChannelMixTests(TestCase):
+    """B9: uploaded actuals carry no device or channel, so the split cards and the
+    changeplots read as unavailable, never a fixed percentage of the company's total."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user('mx-admin', 'admin@mx.test', 'pw-admin-12345')
+        org = Organization.objects.create(name='mx', slug='mx', org_admin=self.admin, plan_status='active')
+        co = Company.objects.create(organization=org, name='Mx', slug='mx')
+        CompanyMembership.objects.create(company=co, user=self.admin, role='admin')
+        bu = BusinessUnit.objects.create(name='Web', company=co)
+        today = timezone.localdate()
+        DailyActual.objects.bulk_create([
+            DailyActual(vertical=bu, date=today - timedelta(days=i), revenue=1000, visits=500, orders=10)
+            for i in range(1, 800)])
+        self.client.force_login(self.admin)
+
+    def test_attract_split_cards_are_zero(self):
+        cards = self.client.get('/app/analytics/attract-traffic/?period=LASTMONTH').context['cards']
+        for cid in ('dev_desktop', 'dev_mobile', 'ch_direct', 'ch_organic'):
+            self.assertIn(cards[cid]['kpi'], ('0', '0.00'), cid)
+
+    def test_engage_changeplots_have_no_points(self):
+        scatter = self.client.get('/app/analytics/engage-customers/?period=LASTMONTH').context['scatter']
+        self.assertEqual([p for w in scatter.values() for ch in w['charts'] for p in ch['points']], [])

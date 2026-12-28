@@ -513,10 +513,6 @@ DA_PLP_PER_SESSION = 1.5
 DA_CARTVIEW_PER_CART = 1.2
 DA_CHECKOUT_PER_ORDER = 1.3
 DA_SHIPPING_PER_ORDER = 1.1
-# Best-effort device / channel mix for split cards (must sum ~1 per split).
-DA_DEVICE_MIX = {'desktop': 0.42, 'mobile': 0.50, 'tablet': 0.05, 'others': 0.03}
-DA_CHANNEL_MIX = {'direct': 0.26, 'organic': 0.34, 'paid': 0.18, 'social': 0.10,
-                  'referral': 0.08, 'others': 0.04}
 
 
 def _fund_from_actual(revenue, visits, orders, visitors=None, carts=None, units=None):
@@ -584,18 +580,6 @@ def _period_totals(by_day):
         for k in _FUND_KEYS:
             t[k] += rec.get(k, 0.0)
     return t
-
-
-def _actual_split(verts, p_start, p_end, s_start, s_end, split):
-    """Best-effort device/channel split of DailyActual, in the shape _split_metrics
-    expects: (prim{bucket:fund}, sec{bucket:fund}, by_day{bucket:{YYYYMMDD:visits}})."""
-    mix = DA_DEVICE_MIX if split == 'device' else DA_CHANNEL_MIX
-    by_p = _actual_by_day(verts, p_start, p_end) or {}
-    tp, ts = _period_totals(by_p), _period_totals(_actual_by_day(verts, s_start, s_end) or {})
-    prim = {b: {k: tp[k] * frac for k in _FUND_KEYS} for b, frac in mix.items()}
-    sec = {b: {k: ts[k] * frac for k in _FUND_KEYS} for b, frac in mix.items()}
-    by_day = {b: {d: rec['visits'] * frac for d, rec in by_p.items()} for b, frac in mix.items()}
-    return prim, sec, by_day
 
 
 # Typical cart creation (carts / visits) on the DailyActual tier; the engagement
@@ -716,15 +700,8 @@ def ga4_splits(request, primary_code, compare_code, today=None):
         return _bq_splits(request, bqp, primary_code, compare_code, today)
     sc = _connected_scope(request)
     if sc is None:
-        # DailyActual fallback (best-effort device/channel mix) before dummy.
-        verts = _scoped_verticals(request)
-        today = _da_today(verts, today)          # anchor to the latest actual day
-        p_start, p_end, s_start, s_end = _ranges(request, primary_code, compare_code, today)
-        if _actual_by_day(verts, p_start, p_end) is None:
-            return None
-        dates_p = _range_dates(p_start, p_end)
-        return {split: _split_metrics(*_actual_split(verts, p_start, p_end, s_start, s_end, split),
-                                      dates_p, split) for split in ('device', 'channel')}
+        # Uploaded actuals carry no device or channel: unavailable, never a fixed mix (B-01, B9).
+        return None
     identity, property_ids, stream_id = sc
     p_start, p_end, s_start, s_end = _ranges(request, primary_code, compare_code, today)
     dates_p = _range_dates(p_start, p_end)
@@ -1047,19 +1024,8 @@ def ga4_segments(request, primary_code, compare_code, today=None):
         return _bq_segments(request, bqp, primary_code, compare_code, today)
     sc = _connected_scope(request)
     if sc is None:
-        # DailyActual fallback (best-effort device/channel mix), anchored to the
-        # latest actual day — so the changeplots read the SAME actuals as the
-        # Grow Sales / Engage cards instead of independent dummy data.
-        verts = _scoped_verticals(request)
-        today = _da_today(verts, today or timezone.localdate())
-        p_start, p_end, s_start, s_end = _ranges(request, primary_code, compare_code, today)
-        if _actual_by_day(verts, p_start, p_end) is None:
-            return None
-        out = {}
-        for split, disp in (('device', DEVICE_DISPLAY), ('channel', CHANNEL_DISPLAY)):
-            prim, sec, _ = _actual_split(verts, p_start, p_end, s_start, s_end, split)
-            out[split] = {disp[b]: {'p': prim[b], 's': sec[b]} for b in SPLIT_BUCKETS[split]}
-        return out
+        # Uploaded actuals carry no device or channel: unavailable, never a fixed mix (B-01, B9).
+        return None
     identity, property_ids, stream_id = sc
     today = today or timezone.localdate()
     p_start, p_end, s_start, s_end = _ranges(request, primary_code, compare_code, today)

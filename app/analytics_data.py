@@ -947,9 +947,11 @@ def build_engage_customer(primary_code, compare_code, rows=None, eng=None,
         cart_to_detail = p['carts'] / pdp_views * 100 if pdp_views else 0
         buy_to_detail = p['orders'] / pdp_views * 100 if pdp_views else 0
         cart_to_detail_delta, buy_to_detail_delta = dd(sd('ctdd')), dd(sd('btdd'))
-        cart_views, cart_delta = p['orders'] * 1.8, dd(sd('cvd'))
-        checkout_views, checkout_delta = p['orders'] * 1.3, dd(sd('chkd'))
-        billing_views, billing_delta = p['orders'] * 1.1, dd(sd('bsd'))
+        # Fixed multipliers of orders are sample data, not measured views (B-01, B8).
+        k = 1.0 if demo and not live else 0.0
+        cart_views, cart_delta = p['orders'] * 1.8 * k, dd(sd('cvd'))
+        checkout_views, checkout_delta = p['orders'] * 1.3 * k, dd(sd('chkd'))
+        billing_views, billing_delta = p['orders'] * 1.1 * k, dd(sd('bsd'))
     returning_pct = p['returning_users'] / p['visitors'] * 100 if p['visitors'] else 0
 
     # Comparison lines are the comparison period's real series; lines with no
