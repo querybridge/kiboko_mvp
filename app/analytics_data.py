@@ -306,26 +306,26 @@ def build_metrics(primary_code, compare_code, rows=None, demo=False):
     def s_ratio(r, a, b):
         return (r[a] / r[b]) if r[b] else 0
 
-    daily = {
-        'totalRevenue': series(rows_p, lambda r: r['sales']),
-        'sessions': series(rows_p, lambda r: r['visits']),
-        'checkouts': series(rows_p, lambda r: r['orders']),
-        'totalUsers': series(rows_p, lambda r: r['visitors']),
-        'itemPurchaseQuantity': series(rows_p, lambda r: r['units']),
-        'expandAvgOrderValue': series(rows_p, lambda r: s_ratio(r, 'sales', 'orders')),
-        'engageExpandVisitValue': series(rows_p, lambda r: s_ratio(r, 'sales', 'visits')),
-        'engageCartCreationValue': series(rows_p, lambda r: s_ratio(r, 'carts', 'visits') * 100),
-        'visitPerVisitorValue': series(rows_p, lambda r: s_ratio(r, 'visits', 'visitors')),
-        'cartCompletionValue': series(rows_p, lambda r: s_ratio(r, 'orders', 'carts') * 100),
-        'expandAvgUnitPrice': series(rows_p, lambda r: s_ratio(r, 'sales', 'units')),
-        'engageCloseRate': series(rows_p, lambda r: s_ratio(r, 'orders', 'visits') * 100),
-        'expandUnitsPerOrderValue': series(rows_p, lambda r: s_ratio(r, 'units', 'orders')),
-    }
-    daily_secondary = {
-        'totalRevenue': series(rows_s, lambda r: r['sales']),
-        'checkouts': series(rows_s, lambda r: r['orders']),
-        'engageExpandVisitValue': series(rows_s, lambda r: s_ratio(r, 'sales', 'visits')),
-    }
+    def daily_series(rows):
+        return {
+            'totalRevenue': series(rows, lambda r: r['sales']),
+            'sessions': series(rows, lambda r: r['visits']),
+            'checkouts': series(rows, lambda r: r['orders']),
+            'totalUsers': series(rows, lambda r: r['visitors']),
+            'itemPurchaseQuantity': series(rows, lambda r: r['units']),
+            'expandAvgOrderValue': series(rows, lambda r: s_ratio(r, 'sales', 'orders')),
+            'engageExpandVisitValue': series(rows, lambda r: s_ratio(r, 'sales', 'visits')),
+            'engageCartCreationValue': series(rows, lambda r: s_ratio(r, 'carts', 'visits') * 100),
+            'visitPerVisitorValue': series(rows, lambda r: s_ratio(r, 'visits', 'visitors')),
+            'cartCompletionValue': series(rows, lambda r: s_ratio(r, 'orders', 'carts') * 100),
+            'expandAvgUnitPrice': series(rows, lambda r: s_ratio(r, 'sales', 'units')),
+            'engageCloseRate': series(rows, lambda r: s_ratio(r, 'orders', 'visits') * 100),
+            'expandUnitsPerOrderValue': series(rows, lambda r: s_ratio(r, 'units', 'orders')),
+        }
+
+    daily = daily_series(rows_p)
+    # The comparison period, point for point, so every second line is real (B-01, B1).
+    daily_secondary = daily_series(rows_s)
 
     # percentage deltas primary vs secondary
     pct = {
@@ -822,7 +822,8 @@ def build_attract_traffic(primary_code, compare_code, rows=None, splits=None, de
                      E(p['visit_per_visitor'], 'normal', 'Visits each  =')],
            result=E(p['visits'], 'integer', 'Visits'),
            s1=m['daily']['sessions'],
-           s2=_split_series(m['daily']['sessions'], 0.92, _seed(compare_code, 'v')),
+           s2=(_split_series(m['daily']['sessions'], 0.92, _seed(compare_code, 'v')) if demo
+               else m['daily_secondary']['sessions']),
            two_sets=True, fmt_kind='integer', chart_height=150)
 
     # INVITE / RETURNING / ENCOURAGE
@@ -847,7 +848,8 @@ def build_attract_traffic(primary_code, compare_code, rows=None, splits=None, de
                      E(p['returning_users'], 'integer', 'Returning Visitors  =')],
            result=E(p['visitors'], 'integer', 'Visitors'),
            s1=m['daily']['totalUsers'],
-           s2=_split_series(m['daily']['totalUsers'], 0.9, _seed(compare_code, 'vis')),
+           s2=(_split_series(m['daily']['totalUsers'], 0.9, _seed(compare_code, 'vis')) if demo
+               else m['daily_secondary']['totalUsers']),
            two_sets=True, fmt_kind='integer', chart_height=150)
 
     # Device + channel splits
@@ -879,6 +881,11 @@ def build_attract_traffic(primary_code, compare_code, rows=None, splits=None, de
     _apply_lever_glow(d.cards, primary_code, compare_code, 'attract', rows=rows, demo=demo)
     _apply_backlog_links(d.cards)
     return {'cards': d.cards, 'charts': d.charts, 'history': d.history, 'scatter': d.scatter}
+
+
+def _no_weeks():
+    """Trailing-week readouts when no weekly data exists: a dash, never a guess."""
+    return [(f'Last {w} wks', '\u2014') for w in (4, 8, 13)]
 
 
 def _weeks(base, kind, seed):
@@ -922,8 +929,8 @@ def build_engage_customer(primary_code, compare_code, rows=None, eng=None,
     def sd(key):  # deterministic seed for this dashboard
         return _seed(primary_code, compare_code, 'eng', key)
 
-    def dd(seed):  # delta: 0 when live (not wired), else illustrative
-        return 0.0 if live else _dummy_delta(seed)
+    def dd(seed):  # delta: illustrative only for demo, else 0 (not wired)
+        return _dummy_delta(seed) if demo and not live else 0.0
 
     # PDP views, carts/orders-per-PDP and funnel views come from real GA4 events
     # (view_item / view_cart / begin_checkout / add_shipping_info) -- no page-path
@@ -940,24 +947,31 @@ def build_engage_customer(primary_code, compare_code, rows=None, eng=None,
         cart_to_detail = p['carts'] / pdp_views * 100 if pdp_views else 0
         buy_to_detail = p['orders'] / pdp_views * 100 if pdp_views else 0
         cart_to_detail_delta, buy_to_detail_delta = dd(sd('ctdd')), dd(sd('btdd'))
-        cart_views, cart_delta = p['orders'] * 1.8, _dummy_delta(sd('cvd'))
-        checkout_views, checkout_delta = p['orders'] * 1.3, _dummy_delta(sd('chkd'))
-        billing_views, billing_delta = p['orders'] * 1.1, _dummy_delta(sd('bsd'))
+        cart_views, cart_delta = p['orders'] * 1.8, dd(sd('cvd'))
+        checkout_views, checkout_delta = p['orders'] * 1.3, dd(sd('chkd'))
+        billing_views, billing_delta = p['orders'] * 1.1, dd(sd('bsd'))
     returning_pct = p['returning_users'] / p['visitors'] * 100 if p['visitors'] else 0
 
-    # synthetic daily comparison series
-    def s2(series, seed):
-        rnd = random.Random(seed)
-        return [round(v * (0.86 + rnd.random() * 0.2), 4) for v in series]
+    # Comparison lines are the comparison period's real series; lines with no
+    # daily data are flat at the period average with no second line. Noise and
+    # jitter are for demo data only (B-01, B1 and B2).
+    def s2(series, seed, key=None):
+        if demo:
+            rnd = random.Random(seed)
+            return [round(v * (0.86 + rnd.random() * 0.2), 4) for v in series]
+        return m['daily_secondary'][key] if key else None
+
+    def flat(mean, seed):
+        return _jseries(mean, n, seed) if demo else [round(mean, 4)] * n
 
     s_close = m['daily']['engageCloseRate']
     s_creation = m['daily']['engageCartCreationValue']
     s_completion = m['daily']['cartCompletionValue']
-    s_ctd = _jseries(cart_to_detail, n, sd('ctd'))
-    s_ret = _jseries(returning_pct, n, sd('ret'))
-    s_btd = _jseries(buy_to_detail, n, sd('btd'))
-    s_cartv = _jseries(cart_views / n, n, sd('cv'))
-    s_checkv = _jseries(checkout_views / n, n, sd('chk'))
+    s_ctd = flat(cart_to_detail, sd('ctd'))
+    s_ret = flat(returning_pct, sd('ret'))
+    s_btd = flat(buy_to_detail, sd('btd'))
+    s_cartv = flat(cart_views / n, sd('cv'))
+    s_checkv = flat(checkout_views / n, sd('chk'))
 
     # SECTION 1 -----------------------------------------------------------
     d.card('engage_close_rate', 'engage', 'ENGAGE', 'CLOSE RATE',
@@ -965,7 +979,7 @@ def build_engage_customer(primary_code, compare_code, rows=None, eng=None,
            equation=[E(p['cart_creation_pct'], 'percentage', 'Cart Creation  ×'),
                      E(p['cart_completion'], 'percentage', 'Cart Completion  =')],
            result=E(p['close_rate'], 'percentage', 'Close Rate'),
-           s1=s_close, s2=s2(s_close, sd('close2')),
+           s1=s_close, s2=s2(s_close, sd('close2'), 'engageCloseRate'),
            two_sets=True, fmt_kind='percentage', chart_height=150)
     d.card('interest', 'engage', 'INTEREST', 'CART CREATION',
            kpi_val=p['cart_creation_pct'], kpi_kind='percentage', delta=pct['cart_creation'],
@@ -981,18 +995,21 @@ def build_engage_customer(primary_code, compare_code, rows=None, eng=None,
            kpi_val=p['cart_creation_pct'], kpi_kind='percentage', delta=pct['cart_creation'],
            equation=[E(p['carts'], 'integer', 'Carts  /'), E(p['visits'], 'integer', 'Visits  =')],
            result=E(p['cart_creation_pct'], 'percentage', 'Cart Creation Rate'),
-           s1=s_creation, s2=s2(s_creation, sd('cre2')),
+           s1=s_creation, s2=s2(s_creation, sd('cre2'), 'engageCartCreationValue'),
            two_sets=True, fmt_kind='percentage', chart_height=150)
 
     for cid, title, kind, rev in HISTORY_SPECS:
         if eng:  # real, computed from GA4 session metrics/events
             base, delta = eng[cid], eng[cid + '_delta']
-            hist = eng.get('history', {}).get(cid) or [base] * 3
-            weeks = [(f'Last {w} wks', fmt(v, kind)[0]) for w, v in zip((4, 8, 13), hist)]
-        else:
+            hist = eng.get('history', {}).get(cid)
+            weeks = ([(f'Last {w} wks', fmt(v, kind)[0]) for w, v in zip((4, 8, 13), hist)] if hist
+                     else _no_weeks())
+        elif demo:
             base = HISTORY_DEFAULT[cid]
             delta = dd(sd(cid))
             weeks = _weeks(base, kind, sd(cid + 'w'))
+        else:   # no engagement data: nothing to show, never a default (B-01, B3)
+            base, delta, weeks = 0.0, 0.0, _no_weeks()
         d.history_card(cid, 'engage', title, base, kind, delta, weeks, reversed_color=rev)
 
     d.card('carts_per_pdp', 'engage', '', 'CARTS PER PDP VIEW',
@@ -1000,14 +1017,14 @@ def build_engage_customer(primary_code, compare_code, rows=None, eng=None,
            equation=[E(p['carts'], 'integer', 'Carts  /'),
                      E(pdp_views, 'integer', 'PDP Views  =')],
            result=E(cart_to_detail, 'percentage', 'Carts per PDP View'),
-           s1=s_ctd, s2=s2(s_ctd, sd('ctd2')), two_sets=True, fmt_kind='percentage', chart_height=130)
+           s1=s_ctd, s2=s2(s_ctd, sd('ctd2')), two_sets=demo, fmt_kind='percentage', chart_height=130)
 
     # SECTION 3 -----------------------------------------------------------
     d.card('convince_big', 'engage', 'CONVINCE', 'CART COMPLETION',
            kpi_val=p['cart_completion'], kpi_kind='percentage', delta=pct['cart_completion'],
            equation=[E(p['orders'], 'integer', 'Orders  /'), E(p['carts'], 'integer', 'Carts  =')],
            result=E(p['cart_completion'], 'percentage', 'Cart Completion Rate'),
-           s1=s_completion, s2=s2(s_completion, sd('com2')),
+           s1=s_completion, s2=s2(s_completion, sd('com2'), 'cartCompletionValue'),
            two_sets=True, fmt_kind='percentage', chart_height=150)
     d.card('cart_views', 'engage', '', 'CART VIEWS',
            kpi_val=cart_views, kpi_kind='integer', delta=cart_delta,
@@ -1017,7 +1034,7 @@ def build_engage_customer(primary_code, compare_code, rows=None, eng=None,
            s1=s_checkv, fmt_kind='integer')
     d.card('billing_shipping_views', 'engage', '', 'BILLING/SHIPPING VIEWS',
            kpi_val=billing_views, kpi_kind='integer', delta=billing_delta,
-           s1=s2(s_checkv, sd('bs2')), fmt_kind='integer')
+           s1=(s2(s_checkv, sd('bs2')) if demo else flat(billing_views / n, None)), fmt_kind='integer')
 
     # SECTION 4 -----------------------------------------------------------
     # No Returning/New Visitor close-rate line: Kiboko doesn't have orders split
@@ -1027,13 +1044,13 @@ def build_engage_customer(primary_code, compare_code, rows=None, eng=None,
            equation=[E(p['returning_users'], 'integer', 'Returning Visitors  /'),
                      E(p['visitors'], 'integer', 'Visitors  =')],
            result=E(returning_pct, 'percentage', 'Returning Visitors'),
-           s1=s_ret, s2=s2(s_ret, sd('ret2')), two_sets=True, fmt_kind='percentage', chart_height=150)
+           s1=s_ret, s2=s2(s_ret, sd('ret2')), two_sets=demo, fmt_kind='percentage', chart_height=150)
     d.card('orders_per_pdp', 'engage', '', 'ORDERS PER PDP VIEW',
            kpi_val=buy_to_detail, kpi_kind='percentage', delta=buy_to_detail_delta,
            equation=[E(p['orders'], 'integer', 'Orders  /'),
                      E(pdp_views, 'integer', 'PDP Views  =')],
            result=E(buy_to_detail, 'percentage', 'Orders per PDP View'),
-           s1=s_btd, s2=s2(s_btd, sd('btd2')), two_sets=True, fmt_kind='percentage', chart_height=130)
+           s1=s_btd, s2=s2(s_btd, sd('btd2')), two_sets=demo, fmt_kind='percentage', chart_height=130)
 
     # SECTION 5 — changeplots (real device/channel from GA4 when connected) -----
     if segments:
@@ -1084,9 +1101,11 @@ def build_expand_purchases(primary_code, compare_code, rows=None, live=False,
     def dd(seed):
         return 0.0 if live else _dummy_delta(seed)
 
-    def s2(series, seed):
-        rnd = random.Random(seed)
-        return [round(v * (0.86 + rnd.random() * 0.2), 4) for v in series]
+    def s2(series, seed, key):   # the comparison period's real series; noise only for demo (B1)
+        if demo:
+            rnd = random.Random(seed)
+            return [round(v * (0.86 + rnd.random() * 0.2), 4) for v in series]
+        return m['daily_secondary'][key]
 
     # Item/order-level -> Premium (BigQuery) tier. The badge shows unless this
     # company is Premium, in which case the cards render real values.
@@ -1101,7 +1120,7 @@ def build_expand_purchases(primary_code, compare_code, rows=None, live=False,
         cp_s = (isec.get('single_sku_orders', 0.0) / isec.get('orders', 0.0) * 100) if isec.get('orders') else 0.0
         unique_skus_delta = round(_pct_delta(unique_skus, us_s), 2)
         cherry_pick_delta = round(_pct_delta(cherry_pick, cp_s), 2)
-    elif live:
+    elif live or not demo:
         unique_skus = cherry_pick = single_sku_orders = 0.0
         unique_skus_delta = cherry_pick_delta = 0.0
     else:
@@ -1123,7 +1142,7 @@ def build_expand_purchases(primary_code, compare_code, rows=None, live=False,
            equation=[E(p['units_per_order'], 'normal', 'Units per Order  ×'),
                      E(p['avg_unit_price'], 'currency', 'Avg Unit Price  =')],
            result=E(p['aov'], 'currency', 'AOV'),
-           s1=s_aov, s2=s2(s_aov, sd('aov2')), two_sets=True, fmt_kind='currency', chart_height=150)
+           s1=s_aov, s2=s2(s_aov, sd('aov2'), 'expandAvgOrderValue'), two_sets=True, fmt_kind='currency', chart_height=150)
     d.card('inspire', 'expand', 'INSPIRE', 'UNITS PER ORDER',
            kpi_val=p['units_per_order'], kpi_kind='normal', delta=pct['units_per_order'],
            equation=[E(p['units'], 'integer', 'units  /'), E(p['orders'], 'integer', 'orders')],
@@ -1138,19 +1157,19 @@ def build_expand_purchases(primary_code, compare_code, rows=None, live=False,
            kpi_val=p['units_per_order'], kpi_kind='normal', delta=pct['units_per_order'],
            equation=[E(p['units'], 'integer', 'Units  /'), E(p['orders'], 'integer', 'Orders  =')],
            result=E(p['units_per_order'], 'normal', 'Units per Order'),
-           s1=s_upo, s2=s2(s_upo, sd('upo2')), two_sets=True, fmt_kind='normal', chart_height=150)
+           s1=s_upo, s2=s2(s_upo, sd('upo2'), 'expandUnitsPerOrderValue'), two_sets=True, fmt_kind='normal', chart_height=150)
     d.card('total_units', 'expand', '', 'TOTAL UNITS ORDERED (QUANTITY)',
            kpi_val=p['units'], kpi_kind='integer', delta=dd(sd('tud')),
            equation=[E(p['orders'], 'integer', 'Orders  ×'),
                      E(p['units_per_order'], 'normal', 'Units per Order  =')],
            result=E(p['units'], 'integer', 'Units Ordered'),
-           s1=s_units, s2=s2(s_units, sd('units2')), two_sets=True, fmt_kind='normal', chart_height=150)
+           s1=s_units, s2=s2(s_units, sd('units2'), 'itemPurchaseQuantity'), two_sets=True, fmt_kind='normal', chart_height=150)
     # Item/order-level metrics the GA4 Data API can't produce -> Premium (BigQuery) tier.
     d.history_card('unique_skus', 'expand', 'UNIQUE SKUS PER ORDER', unique_skus, 'normal',
-                   unique_skus_delta, _weeks(unique_skus, 'normal', sd('uskw')),
+                   unique_skus_delta, _weeks(unique_skus, 'normal', sd('uskw')) if demo else _no_weeks(),
                    premium=badge)
     d.history_card('cherry_pick', 'expand', 'CHERRY PICK RATE', cherry_pick, 'percentage',
-                   cherry_pick_delta, _weeks(cherry_pick, 'percentage', sd('chpw')),
+                   cherry_pick_delta, _weeks(cherry_pick, 'percentage', sd('chpw')) if demo else _no_weeks(),
                    reversed_color=True,
                    equation=[E(single_sku_orders, 'integer', 'single-SKU orders  /'),
                              E(p['orders'] if not is_premium else (item or {}).get('p', {}).get('orders', p['orders']), 'integer', 'orders')],
@@ -1161,7 +1180,7 @@ def build_expand_purchases(primary_code, compare_code, rows=None, live=False,
            kpi_val=p['avg_unit_price'], kpi_kind='currency', delta=pct['avg_unit_price'],
            equation=[E(p['sales'], 'currency', 'Sales  /'), E(p['units'], 'integer', 'Units  =')],
            result=E(p['avg_unit_price'], 'currency', 'Avg Unit Price'),
-           s1=s_aup, s2=s2(s_aup, sd('aup2')), two_sets=True, fmt_kind='currency', chart_height=150)
+           s1=s_aup, s2=s2(s_aup, sd('aup2'), 'expandAvgUnitPrice'), two_sets=True, fmt_kind='currency', chart_height=150)
 
     # SECTION 4 — product category changeplot ----------------------------
     cat_data = (item or {}).get('categories') if is_premium else None
@@ -1174,6 +1193,12 @@ def build_expand_purchases(primary_code, compare_code, rows=None, live=False,
             _real_scatter_chart('Units per Order', 'Orders', 'Units', prim, sec, 'orders', 'units', 'normal'),
             _real_scatter_chart('Avg Unit Price', 'Units', 'Sales', prim, sec, 'units', 'sales', 'currency'),
             _real_scatter_chart('AOV', 'Orders', 'Sales', prim, sec, 'orders', 'sales', 'currency'),
+        ]
+    elif not demo:   # no Premium category data: empty charts behind the badge (B-01, B4)
+        charts = [
+            _real_scatter_chart('Units per Order', 'Orders', 'Units', {}, {}, 'orders', 'units', 'normal'),
+            _real_scatter_chart('Avg Unit Price', 'Units', 'Sales', {}, {}, 'units', 'sales', 'currency'),
+            _real_scatter_chart('AOV', 'Orders', 'Sales', {}, {}, 'orders', 'sales', 'currency'),
         ]
     else:
         cats = ['Mattresses', 'Bedding', 'Furniture', 'Pillows', 'Frames', 'Accessories']

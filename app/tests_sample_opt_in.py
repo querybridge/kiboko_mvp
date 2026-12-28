@@ -79,3 +79,56 @@ class SampleDataIsOptInTests(TestCase):
         demo = ps.build_performance_story('THISMONTH', 'LSTMONTH', demo=True)['tail']['value']
         self.assertNotEqual(plain, demo)
         self.assertIn(plain, ZERO_SALES)
+
+
+class NoNoiseOnRealDataTests(TestCase):
+    """B1 to B4: with steady daily actuals every line, comparison line and trailing-week
+    readout is steady too (real or a dash, never noise), and the category changeplot
+    has no points without Premium data."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user('st-admin', 'admin@st.test', 'pw-admin-12345')
+        org = Organization.objects.create(name='st', slug='st', org_admin=self.admin, plan_status='active')
+        co = Company.objects.create(organization=org, name='St', slug='st')
+        CompanyMembership.objects.create(company=co, user=self.admin, role='admin')
+        bu = BusinessUnit.objects.create(name='Web', company=co)
+        today = timezone.localdate()
+        DailyActual.objects.bulk_create([
+            DailyActual(vertical=bu, date=today - timedelta(days=i), revenue=1000, visits=500, orders=10)
+            for i in range(1, 800)])
+        self.client.force_login(self.admin)
+
+    def _payload(self, url):
+        body = self.client.get(url + '?period=LASTMONTH').content.decode()
+        found = dict(VAR.findall(body))
+        return json.loads(found['ANALYTICS_CHARTS']), json.loads(found.get('ANALYTICS_SCATTER', '{}'))
+
+    def test_lines_and_comparison_lines_are_steady(self):
+        for url in ('/app/analytics/attract-traffic/', '/app/analytics/engage-customers/',
+                    '/app/analytics/expand-purchases/'):
+            charts, _ = self._payload(url)
+            for cid, c in charts.items():
+                for key in ('s1', 's2'):
+                    values = c.get(key) or []
+                    self.assertLessEqual(len(set(values)), 1, f'{url} {cid} {key}: {values[:6]}')
+
+    def test_history_cards_are_real_or_a_dash(self):
+        resp = self.client.get('/app/analytics/engage-customers/?period=LASTMONTH')
+        for cid, card in resp.context['history'].items():
+            values = [v for _, v in card['weeks']]
+            self.assertTrue(len(set(values)) == 1, f'{cid}: {values}')
+
+    def test_history_cards_without_engagement_data_show_a_dash(self):
+        m = ad.build_engage_customer('LASTMONTH', 'LSTMONTH', live=True)
+        for cid, card in m['history'].items():
+            self.assertEqual({v for _, v in card['weeks']}, {'\u2014'}, cid)
+            self.assertEqual(card['delta'], 0, cid)
+
+    def test_category_changeplot_has_no_points_without_premium(self):
+        _, scatter = self._payload('/app/analytics/expand-purchases/')
+        points = [p for ch in scatter['category_changeplot']['charts'] for p in ch['points']]
+        self.assertEqual(points, [])
+
+    def test_demo_keeps_sample_data(self):
+        m = ad.build_engage_customer('THISMONTH', 'LSTMONTH', demo=True)
+        self.assertTrue(any(w['charts'][0]['points'] for w in m['scatter'].values()))
