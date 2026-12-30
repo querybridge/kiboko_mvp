@@ -1,7 +1,7 @@
 {
  "version": "ot-demo-1.0 (2026-12-30 UTC)",
  "canon": true,
- "note": "OliviaTaylor demo company. Fictional; never presented as a real client. Values marked DERIVED are Hippo's, not canon, and need Mark's check before they appear in a captured frame.",
+ "note": "OliviaTaylor demo company (internal note, not shown to users). Values marked DERIVED are Hippo's, not canon, and need Mark's check before they appear in a captured frame.",
  "sources": "Hub 03 - Kiboko/HIPPO-OLIVIATAYLOR-DEMO-PLAN-2026-12-30-UTC.md; Mark's (formerly Reboot's) kiboko-demo seed (read only)",
  "slug": "oliviataylor",
  "organization": {
@@ -10,7 +10,7 @@
   "kind": "direct",
   "billing_exempt": true,
   "plan_status": "active",
-  "billing_legal_name": "OliviaTaylor (fictional)",
+  "billing_legal_name": "OliviaTaylor",
   "billing_email": "finance@oliviataylor.example"
  },
  "company": {
