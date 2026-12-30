@@ -428,8 +428,10 @@ class DirectExpenseTests(TestCase):
         in_year, annual = expense_costs(1000, 'monthly', datetime.date(2026, 7, 1), today=datetime.date(2026, 1, 1))
         self.assertAlmostEqual(in_year, 1000 * 184 / (365 / 12), places=2)   # Jul 1 - Dec 31 = 184 days
         self.assertEqual(annual, 12000.0)
-        # launching after year end: nothing this year, still a yearly run-rate
-        self.assertEqual(expense_costs(1000, 'monthly', datetime.date(2027, 2, 1), today=datetime.date(2026, 1, 1))[0], 0.0)
+        # launching after year end: the cost runs in the go-live year, the same year
+        # the value is scored over (M-03 interim rule); Feb 1 - Dec 31, 2027 = 334 days
+        self.assertAlmostEqual(expense_costs(1000, 'monthly', datetime.date(2027, 2, 1),
+                                             today=datetime.date(2026, 1, 1))[0], 1000 * 334 / (365 / 12), places=2)
 
     def test_monthly_cost_lowers_priority_and_net(self):
         from project.services.impact import estimate

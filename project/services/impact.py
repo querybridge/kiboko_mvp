@@ -244,10 +244,20 @@ def realized_performance(before, after, lever, planned_pct=None):
     }
 
 
+def scoring_year_end(launch, today):
+    """The fiscal year a project is scored over: this year, or, when go-live falls
+    after this year's end, the go-live year (M-03 interim rule). Without it a
+    next-year project realizes nothing this year and its score inverts."""
+    year_end = date(today.year, 12, 31)
+    if launch is not None and launch > year_end:
+        year_end = date(launch.year, 12, 31)
+    return year_end
+
+
 def realized_fraction(launch, ramp_days, today=None, year_end=None):
     """Average effectiveness across the fiscal year with a linear ramp."""
     today = today or timezone.localdate()
-    year_end = year_end or date(today.year, 12, 31)
+    year_end = year_end or scoring_year_end(launch, today)
     if launch is None:
         launch = today
     start = max(launch, today)
@@ -364,7 +374,7 @@ def months_live_this_year(launch, today=None, year_end=None):
     """Months from go-live (or today, if already live) to fiscal year end -- how
     many months an ongoing cost runs in the same window the realized value covers."""
     today = today or timezone.localdate()
-    year_end = year_end or date(today.year, 12, 31)
+    year_end = year_end or scoring_year_end(launch, today)
     start = max(launch or today, today)
     if start > year_end:
         return 0.0
@@ -397,7 +407,10 @@ def estimate(*, target_from, target_to, s0_annual, launch, ramp_days,
     effort_cost = LOE_COST.get(effort, 1.4)
     # Priority compares this year's expected margin with this year's cost, so an
     # ongoing cost counts for the months it runs alongside the realized value.
-    kiboko_raw = (expected_realized * margin_factor - cost_in_year) * fit / effort_cost
+    # A negative result is multiplied by effort, not divided: dividing would make a
+    # bigger effort less negative and rank it higher (M-03).
+    numerator = (expected_realized * margin_factor - cost_in_year) * fit
+    kiboko_raw = numerator / effort_cost if numerator >= 0 else numerator * effort_cost
     return {
         'pct_delta': pct, 'gross_annual': gross_annual, 'realized_fraction': rf,
         'realized_annual': realized_annual, 'expected_realized': expected_realized,

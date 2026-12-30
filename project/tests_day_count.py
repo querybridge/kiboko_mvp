@@ -44,7 +44,10 @@ class RealizedFractionDayCountTests(SimpleTestCase):
 
     def test_launch_on_year_end_counts_one_day_at_zero_effect(self):
         self.assertEqual(impact.realized_fraction(date(2028, 12, 31), 7, today=date(2028, 1, 1)), 0.0)
-        self.assertEqual(impact.realized_fraction(date(2029, 1, 1), 7, today=date(2028, 1, 1)), 0.0)
+        # Next year's go-live is scored over its own year (M-03 interim rule): the cliff
+        # the spec's interim paragraph names, Dec 31 = 0.0 against Jan 1 = nearly 1.
+        self.assertEqual(impact.realized_fraction(date(2029, 1, 1), 7, today=date(2028, 1, 1)),
+                         impact.realized_fraction(date(2029, 1, 1), 7, today=date(2029, 1, 1)))
 
     def test_ramp_spanning_feb_29(self):
         # Launch Feb 25, 2028, 10-day ramp: full effect from Mar 6 (Feb 29 is a ramp day).

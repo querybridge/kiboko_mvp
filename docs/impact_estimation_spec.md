@@ -99,6 +99,17 @@ Two projects with identical `gross_annual` but a shorter ramp / earlier launch
 yield a larger `realized_annual` — speed is rewarded automatically. (For the
 forecast/value-pipeline uplift, use `realized_annual` prorated by month.)
 
+**Interim rule for next-year go-lives (M-03, December 2026).** When go-live falls
+after this fiscal year's end, the project is scored over its go-live year: the sum
+runs from go-live to December 31 of that year, and an ongoing monthly cost counts
+the months it runs in that same year. Without this, a project going live next
+year realizes nothing this year and its score inverts (see §7). This is a stopgap,
+not a change to the formula above. It does not fix two things: a score still
+drifts through the year as fewer days remain, and a year-end cliff remains (a
+project going live on December 31 is scored on one day, one going live on January 1
+on a full year). Scoring the first 12 months after go-live would remove both; that
+is a separate Method decision.
+
 ---
 
 ## 5. Certainty: Capability to Complete (the "most-certain")
@@ -151,6 +162,9 @@ kiboko_raw          = (expected_realized × margin_factor − direct_expense)
                       × fit / effort_factor                          # $-denominated rank key
 ```
 
+- **A negative result** (the year's expected margin below the year's cost) is
+  multiplied by `effort_factor` instead of divided, so more effort ranks a losing
+  project lower, never higher (M-03).
 - **Backlog ranking** uses `kiboko_raw` directly (Charter: "backlog sorted by
   Score"). It is a speed-, certainty-, fit-, and effort-adjusted expected
   contribution — the literal "Kiboko Effect."
