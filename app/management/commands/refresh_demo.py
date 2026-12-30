@@ -19,8 +19,25 @@ idempotent and only touches the demo company:
    actions done becomes Complete.
 
     python manage.py refresh_demo [--through 2026-11-30] [--dry-run]
+
+Other companies (for example an isolated synthetic company for the book and
+The Meeting Room) run the same generator with:
+
+    --company SLUG    the company to advance (default: the demo company)
+    --as-of DATE      the simulation date, used everywhere "today" is (default:
+                      the real date), so a historical canon date reproduces exactly
+    --actuals-only    write daily actuals only; leave projects untouched
+    --config FILE     JSON assumptions: {"version": "...", "new_month_achievement":
+                      0.96, "month_actuals": {"2027-04": 6890000.00, ...}}. A month in
+                      month_actuals lands on that revenue to the cent (project lift
+                      is taken as already inside it).
+
+Holiday projects are only ever added to the demo company. Other companies'
+random draws are keyed by company slug and unit name rather than database ids,
+so the same inputs give the same rows in any database.
 """
 import calendar
+import json
 import random
 from datetime import date, timedelta
 from decimal import Decimal
@@ -87,24 +104,38 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument('--through', help='Last day of actuals to generate (YYYY-MM-DD; default: end of this month).')
         parser.add_argument('--dry-run', action='store_true', help='Report what would change, change nothing.')
+        parser.add_argument('--company', default=DEMO_SLUG, help='Company slug (default: the demo company).')
+        parser.add_argument('--as-of', help='Simulation date (YYYY-MM-DD; default: today).')
+        parser.add_argument('--actuals-only', action='store_true', help='Write daily actuals only; leave projects untouched.')
+        parser.add_argument('--config', help='JSON file of assumptions (new_month_achievement, month_actuals).')
 
     @quiet_emails  # demo upkeep never sends project notifications
     def handle(self, *args, **opts):
         from business_unit.models import Company
-        self.company = Company.objects.filter(slug=DEMO_SLUG).first()
+        slug = opts.get('company') or DEMO_SLUG
+        self.company = Company.objects.filter(slug=slug).first()
         if self.company is None:
-            raise CommandError('Home Products Company (slug "belami") not found.')
-        self.today = timezone.localdate()
+            raise CommandError(f'Company with slug "{slug}" not found.')
+        self.is_demo = slug == DEMO_SLUG
         try:
+            self.today = date.fromisoformat(opts['as_of']) if opts.get('as_of') else timezone.localdate()
             self.through = date.fromisoformat(opts['through']) if opts['through'] else _month_end(self.today)
         except ValueError:
-            raise CommandError('--through must be YYYY-MM-DD.')
+            raise CommandError('--as-of and --through must be YYYY-MM-DD.')
         self.dry = opts['dry_run']
+        config = {}
+        if opts.get('config'):
+            with open(opts['config']) as f:
+                config = json.load(f)
+        self.achievement = float(config.get('new_month_achievement', NEW_MONTH_ACHIEVEMENT))
+        self.month_actuals = {k: Decimal(str(v)) for k, v in (config.get('month_actuals') or {}).items()}
 
         with transaction.atomic():
-            self._holiday_projects()
-            self._roll_stale_go_lives()
-            self._advance_wip()
+            if not opts.get('actuals_only'):
+                if self.is_demo:
+                    self._holiday_projects()
+                self._roll_stale_go_lives()
+                self._advance_wip()
             self._actuals()
             if self.dry:
                 transaction.set_rollback(True)
@@ -112,7 +143,14 @@ class Command(BaseCommand):
             from project.services import impact
             impact.recompute_scores(company=self.company)
         self.stdout.write(self.style.SUCCESS(
-            ('Dry run — nothing saved. ' if self.dry else '') + f'Demo refreshed through {self.through}.'))
+            ('Dry run — nothing saved. ' if self.dry else '')
+            + f'{self.company.name} refreshed through {self.through} (as of {self.today}).'))
+
+    def _key(self, bu):
+        """Seed prefix for a unit's random draws. The demo keeps its database id
+        (so its existing series is unchanged); other companies use slug and name,
+        which don't depend on the database the rows land in."""
+        return str(bu.id) if self.is_demo else f'{self.company.slug}/{bu.name}'
 
     # ------------------------------------------------------------------ actuals
     def _actuals(self):
@@ -138,8 +176,9 @@ class Command(BaseCommand):
                 seg_end = min(month_end, self.through)
                 days = [d + timedelta(days=i) for i in range((seg_end - d).days + 1)]
                 revenue = self._month_revenue(bu, d, days, pattern, rows)
+                fixed = d.strftime('%Y-%m') in self.month_actuals
                 for day in days:
-                    rev = revenue[day] + self._project_lift(launches, day)
+                    rev = revenue[day] + (0 if fixed else self._project_lift(launches, day))
                     DailyActual.objects.create(vertical=bu, date=day, **self._funnel(bu, day, rev, ratios))
                     added += 1
                 d = seg_end + timedelta(days=1)
@@ -180,18 +219,43 @@ class Command(BaseCommand):
             return pattern[day.weekday()] * seasonality.day_factor(day)
 
         month_start = date(first.year, first.month, 1)
+        fixed = self.month_actuals.get(first.strftime('%Y-%m'))
+        if fixed is not None:
+            return self._fixed_month(bu, first, days, shape, history, fixed)
         under_way = any(r.date >= month_start for r in history)
         scale = 1.0
         if not under_way:
             goal = MonthlyGoal.objects.filter(vertical=bu, month=month_start).first()
             full = [month_start + timedelta(days=i) for i in range(_month_end(first).day)]
             if goal and goal.budget:
-                scale = float(goal.budget) * NEW_MONTH_ACHIEVEMENT / sum(shape(x) for x in full)
+                scale = float(goal.budget) * self.achievement / sum(shape(x) for x in full)
         out = {}
         for day in days:
-            rng = random.Random(f'{bu.id}:{day.isoformat()}')
+            rng = random.Random(f'{self._key(bu)}:{day.isoformat()}')
             out[day] = shape(day) * scale * rng.uniform(1 - NOISE, 1 + NOISE)
         return out
+
+    def _fixed_month(self, bu, first, days, shape, history, total):
+        """A month whose revenue is set in the config: the days not yet written
+        share what's left of `total`, by the usual weekday and event shape with
+        noise, split to the cent by largest remainder so the month adds up exactly.
+        Only `days` are returned; a month cut short by --through gets its share."""
+        month_start, month_end = date(first.year, first.month, 1), _month_end(first)
+        have = sum((r.revenue for r in history if month_start <= r.date <= month_end), Decimal('0'))
+        weights = {}
+        for i in range((month_end - first).days + 1):
+            day = first + timedelta(days=i)
+            rng = random.Random(f'{self._key(bu)}:{day.isoformat()}')
+            weights[day] = shape(day) * rng.uniform(1 - NOISE, 1 + NOISE)
+        cents = int(((total - have) * 100).to_integral_value())
+        if cents < 0:
+            raise CommandError(f'{bu.name} {first:%Y-%m}: history already exceeds the configured total.')
+        wsum = sum(weights.values())
+        raw = {day: cents * w / wsum for day, w in weights.items()}
+        out = {day: int(v) for day, v in raw.items()}
+        for day in sorted(raw, key=lambda x: (out[x] - raw[x], x))[:cents - sum(out.values())]:
+            out[day] += 1
+        return {day: Decimal(out[day]) / 100 for day in days}
 
     def _launches(self, bu, last_seen):
         """This unit's projects that go live after the last real day (so their
@@ -211,11 +275,11 @@ class Command(BaseCommand):
         return sum(forecast_daily_value(p, day) * realized for p, realized in launches)
 
     def _funnel(self, bu, day, revenue, ratios):
-        rng = random.Random(f'{bu.id}:{day.isoformat()}:funnel')
+        rng = random.Random(f'{self._key(bu)}:{day.isoformat()}:funnel')
         cr_m, aov_m, cart_m = EVENT_FUNNEL.get(seasonality.event_for(day), (1.0, 1.0, 1.0))
         aov = ratios['aov'] * aov_m * rng.uniform(0.96, 1.04)
         close_rate = ratios['close_rate'] * cr_m * rng.uniform(0.95, 1.05)
-        orders = max(1, round(revenue / aov))
+        orders = max(1, round(float(revenue) / aov))
         visits = max(orders, round(orders / close_rate))
         return {
             'revenue': Decimal(str(round(revenue, 2))),

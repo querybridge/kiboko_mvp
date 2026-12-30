@@ -96,6 +96,81 @@ class RefreshDemoTests(TestCase):
         self.assertEqual(DailyActual.objects.filter(vertical=other).count(), 1)
 
 
+class RefreshOtherCompanyTests(TestCase):
+    """The same generator advancing another company on a simulation clock, with
+    exact month totals from a config file (the isolated synthetic environment)."""
+
+    def setUp(self):
+        owner = User.objects.create_user('o', 'o@x.test', 'pw')
+        self.org = Organization.objects.create(name='o', slug='o', org_admin=owner, plan_status='active')
+        self.demo_bu = BusinessUnit.objects.create(name='Lighting', company=Company.objects.create(
+            organization=self.org, name='Home Products Company', slug='belami'))
+        self.co = Company.objects.create(organization=self.org, name='Sim', slug='sim')
+        self.bu = BusinessUnit.objects.create(name='Store', company=self.co)
+        self.seed_history(self.bu)
+        self.seed_history(self.demo_bu)
+
+    def seed_history(self, bu):
+        d = date(2027, 3, 1)
+        while d <= date(2027, 3, 31):
+            DailyActual.objects.create(vertical=bu, date=d, revenue=Decimal('200000'), visits=80000, orders=1600,
+                                       visitors=69000, carts=6700, units=2560)
+            d += timedelta(days=1)
+
+    def refresh(self, *args, real_today=date(2026, 12, 24)):
+        import json
+        import os
+        import tempfile
+        cfg = {'version': 'test-1', 'month_actuals': {'2027-04': '6890000.00', '2027-05': '7123456.78'}}
+        fd, path = tempfile.mkstemp(suffix='.json')
+        with os.fdopen(fd, 'w') as f:
+            json.dump(cfg, f)
+        try:
+            with mock.patch('app.management.commands.refresh_demo.timezone.localdate', return_value=real_today):
+                call_command('refresh_demo', '--company', 'sim', '--config', path, *args, stdout=open('/dev/null', 'w'))
+        finally:
+            os.remove(path)
+
+    def series(self):
+        return [(r.date, r.revenue, r.orders, r.visits, r.visitors, r.carts, r.units)
+                for r in DailyActual.objects.filter(vertical=self.bu).order_by('date')]
+
+    def test_simulation_clock_and_exact_month_totals(self):
+        self.refresh('--as-of', '2027-05-31', '--through', '2027-05-31', '--actuals-only')
+        rows = DailyActual.objects.filter(vertical=self.bu)
+        self.assertEqual(rows.filter(date__month=4).count(), 30)
+        self.assertEqual(sum(r.revenue for r in rows.filter(date__month=4)), Decimal('6890000.00'))
+        self.assertEqual(sum(r.revenue for r in rows.filter(date__month=5)), Decimal('7123456.78'))
+        self.assertFalse(rows.filter(date__gt=date(2027, 5, 31)).exists())     # nothing past --through
+
+    def test_same_inputs_same_rows_and_seen_days_stable(self):
+        self.refresh('--as-of', '2027-04-30', '--through', '2027-05-31', '--actuals-only')
+        first = self.series()
+        DailyActual.objects.filter(vertical=self.bu, date__gte=date(2027, 4, 1)).delete()
+        self.refresh('--as-of', '2027-04-30', '--through', '2027-05-31', '--actuals-only')
+        self.assertEqual(first, self.series())                                  # deterministic
+        april = [s for s in first if s[0].month == 4]
+        self.refresh('--as-of', '2027-05-15', '--through', '2027-05-31', '--actuals-only')
+        self.assertEqual(april, [s for s in self.series() if s[0].month == 4])  # seen days never change
+        self.assertEqual(sum(s[1] for s in self.series() if s[0].month == 5), Decimal('7123456.78'))
+
+    def test_partial_month_gets_its_share_only(self):
+        self.refresh('--as-of', '2027-04-10', '--through', '2027-04-10', '--actuals-only')
+        rows = DailyActual.objects.filter(vertical=self.bu, date__month=4)
+        self.assertEqual(rows.count(), 10)
+        self.assertLess(sum(r.revenue for r in rows), Decimal('6890000.00'))
+
+    def test_leaves_the_demo_and_projects_alone(self):
+        before = list(DailyActual.objects.filter(vertical=self.demo_bu).values_list('date', 'revenue'))
+        self.refresh('--as-of', '2027-04-30', '--through', '2027-04-30', '--actuals-only')
+        self.assertEqual(before, list(DailyActual.objects.filter(vertical=self.demo_bu).values_list('date', 'revenue')))
+
+    def test_unknown_company_is_an_error(self):
+        from django.core.management.base import CommandError
+        with self.assertRaises(CommandError):
+            call_command('refresh_demo', '--company', 'nope', stdout=open('/dev/null', 'w'))
+
+
 class ProjectRampTests(TestCase):
     """A launched project counts in the forecast ramped up from go-live and
     discounted by expected attainment, never at full value from day one."""

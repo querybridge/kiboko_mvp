@@ -29,5 +29,14 @@ admin.site.register(Department)
 admin.site.register(BusinessUnit)
 # Organization is registered with a richer admin (pause/resume/cancel) in
 # business_unit/admin.py.
-admin.site.register(Company)
+
+
+@admin.register(Company)
+class CompanyAdmin(admin.ModelAdmin):
+    """Staff see at a glance which companies run on generated sample data."""
+    list_display = ('name', 'slug', 'organization', 'sample_data', 'show_sample_banner')
+    list_filter = ('sample_data', 'show_sample_banner')
+    search_fields = ('name', 'slug')
+
+
 admin.site.register(CompanyMembership)

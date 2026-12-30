@@ -253,6 +253,14 @@ class Company(models.Model):
 	# periods. Blank = its GA4 property's time zone, else Kiboko's default.
 	time_zone = models.CharField(max_length=64, blank=True,
 	                             help_text='IANA name, e.g. America/Chicago. Blank uses the GA4 property’s time zone.')
+	# A demonstration company whose figures are generated: analytics keep their
+	# estimates and, by default, every analytics page says "Sample data". Set by
+	# staff only. A company whose screens are used in the series (OliviaTaylor)
+	# turns the banner off; its label travels with the screenshots instead.
+	sample_data = models.BooleanField(default=False,
+	                                  help_text='Demonstration company: its figures are generated (staff only)')
+	show_sample_banner = models.BooleanField(default=True,
+	                                         help_text='Show the "Sample data" banner on its pages (sample-data companies only)')
 	created = models.DateTimeField(auto_now_add=True)
 
 	class Meta:

@@ -515,17 +515,35 @@ DA_CHECKOUT_PER_ORDER = 1.3
 DA_SHIPPING_PER_ORDER = 1.1
 
 
-def is_sample_company(company_id):
-    """True for a company named in KIBOKO_SAMPLE_DATA_COMPANY_IDS (the demo company)."""
+def _sample_flags(company_id):
+    """(sample data, banner shown) for a company: marked sample_data by staff, or
+    named in KIBOKO_SAMPLE_DATA_COMPANY_IDS (always with the banner)."""
     from django.conf import settings
+    from business_unit.models import Company
     try:
-        return int(company_id) in getattr(settings, 'KIBOKO_SAMPLE_DATA_COMPANY_IDS', frozenset())
+        cid = int(company_id)
     except (TypeError, ValueError):
-        return False
+        return False, False
+    if cid in getattr(settings, 'KIBOKO_SAMPLE_DATA_COMPANY_IDS', frozenset()):
+        return True, True
+    row = Company.objects.filter(pk=cid).values_list('sample_data', 'show_sample_banner').first()
+    if not row or not row[0]:
+        return False, False
+    return True, bool(row[1])
+
+
+def is_sample_company(company_id):
+    """True for a sample-data (demonstration) company."""
+    return _sample_flags(company_id)[0]
 
 
 def is_sample_data(request):
     return is_sample_company(_scope_ids(request)[0])
+
+
+def shows_sample_banner(request):
+    """True when the scope's company is sample data and its banner is on (the default)."""
+    return _sample_flags(_scope_ids(request)[0])[1]
 
 
 def _fund_from_actual(revenue, visits, orders, visitors=None, carts=None, units=None, estimate=True):

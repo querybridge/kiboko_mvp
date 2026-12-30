@@ -184,3 +184,24 @@ class ZeroLevelNotAutoFilledTests(TestCase):
                                  'target_from': '0', 'target_to': '0.4'}, user=admin, company_id=co.id)
         form.is_valid()
         self.assertIn('target_from', form.errors)
+
+
+class CompanySampleSwitchTests(TestCase):
+    """A staff-set sample-data company keeps its estimates; the banner is on by default
+    and can be turned off for one whose screens go into the series (DR 2026-12-29-19)."""
+
+    def test_banner_on_by_default_and_off_when_switched(self):
+        admin, co, bu = _company('sw', full=True)
+        self.client.force_login(admin)
+        Company.objects.filter(pk=co.pk).update(sample_data=True)
+        self.assertIn(SAMPLE, self.client.get('/app/analytics/grow-sales/').content.decode())
+        Company.objects.filter(pk=co.pk).update(show_sample_banner=False)
+        resp = self.client.get('/app/analytics/engage-customers/?period=LASTMONTH')
+        self.assertNotIn(SAMPLE, resp.content.decode())
+        # still sample data: estimates kept, no "not uploaded" dashes
+        self.assertNotEqual({c['kpi'] for c in resp.context['history'].values()}, {DASH})
+        self.assertNotIn(SAMPLE, self.client.get('/app/').content.decode())
+
+    def test_not_sample_by_default(self):
+        admin, co, bu = _company('ns', full=True)
+        self.assertFalse(ga4_dashboard.is_sample_company(co.id))

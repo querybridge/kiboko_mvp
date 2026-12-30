@@ -833,7 +833,7 @@ def index(request):
 
     from app.integrations import ga4_dashboard as _ga4d
     return render(request, 'app/index2.html', {
-        'sample_data': _ga4d.is_sample_data(request),
+        'sample_data': _ga4d.shows_sample_banner(request),
         'annual_rocks_data': annual_rocks_data,
         'chart_data_mtd': json.dumps(chart_data['mtd']),
         'chart_data_qtd': json.dumps(chart_data['qtd']),
@@ -1866,7 +1866,7 @@ def _analytics_filter(request):
     # No GA4, BigQuery or uploaded actuals: show 'No data connected yet', never generated figures (B-01).
     ctx['no_data'] = not ctx['signin_prompt'] and not ga4_dashboard.is_connected(request)
     # Option (b): the demo company says "Sample data"; uploads show "—" for what they lack.
-    ctx['sample_data'] = ga4_dashboard.is_sample_data(request)
+    ctx['sample_data'] = ga4_dashboard.shows_sample_banner(request)   # the banner; estimates follow is_sample_data
     ctx['missing'] = set() if ctx['no_data'] else ga4_dashboard.not_uploaded(request, primary, compare)
     ctx['not_uploaded_labels'] = [ga4_dashboard.UPLOAD_FIELD_LABELS[f] for f in
                                   ('visits', 'orders', 'visitors', 'carts', 'units', 'new_visitors',
