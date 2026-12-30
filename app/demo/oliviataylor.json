@@ -170,6 +170,8 @@
  },
  "history_start": "2026-01-01",
  "horizon": "2027-06-30",
+ "landing_rule": "Sales are written through yesterday, as a real dashboard has them, so a segment equals its canon total from the first day after it ends (a month on the 1st of the next month), not on its own last day (Krang, Dec 30, 2026).",
+ "budgets_2026": "None: canon gives no 2026 budgets, so 2026 pages show Budget $0 (left empty by ruling, Dec 30, 2026).",
  "horizon_basis": "Q3 2027 has no canon actuals (LED:136, 151): nothing is generated after Jun 30, 2027 (decision 4, due before Jul 1, 2027)",
  "segments": [
   {

@@ -406,7 +406,9 @@ def advance(company, cfg, today, stdout=None):
 
 def check(company, cfg, today):
     """Problems (empty when clean): every completed segment equals canon to the cent and
-    in orders, budgets equal the config, each project has its scheduled status and owner."""
+    in orders, budgets equal the config, each project has its scheduled status and owner.
+    Sales are written through yesterday, so a segment counts as completed, and must equal
+    canon, from the day after it ends (a month on the 1st of the next month)."""
     from django.db.models import Sum
     from app.models import DailyActual, MonthlyGoal
     from strategy.models import Project
