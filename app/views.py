@@ -150,8 +150,15 @@ def calculate_forecast(year, month, return_components=False, vertical_id=None, a
     # Retail events (Black Friday, Cyber Monday, ...) are divided out first, so a
     # spike day counts as the normal day it would otherwise have been.
     from app.seasonality import day_factor
+    # Today is still in progress on a GA4 connection: its sales so far are a partial day,
+    # so they count in the actuals but not in the weekday pattern.
+    today_partial = actuals is not None and first_of_month <= today <= last_of_month
+    today_actual = sum((r for d_, r in daily if d_ == today), Decimal('0'))
+    today_recorded = any(d_ == today for d_, _ in daily)
     dow_values = defaultdict(list)
     for d_, r in daily:
+        if today_partial and d_ == today:
+            continue
         dow_values[d_.weekday()].append(r / Decimal(str(day_factor(d_))))  # 0=Mon ... 6=Sun
 
     def _dow_typical(vals):
@@ -184,6 +191,19 @@ def calculate_forecast(year, month, return_components=False, vertical_id=None, a
         while d <= last_of_month:
             projected_remainder += dow_avg[d.weekday()] * Decimal(str(day_factor(d)))
             d += timedelta(days=1)
+        # Today counts too. Uploaded actuals usually run through yesterday: a missing
+        # today is projected at its typical value. On GA4, today's figure is the day so
+        # far, so today lands at the larger of what is booked and a typical day. Not
+        # "booked + the unexpired fraction of a day": intraday sales are not spread
+        # evenly (evenings carry more), GA4 reports with a lag of hours, and the GA4 day
+        # need not be the company's business day, so a fraction would mislead in either
+        # direction. The larger-of rule never shows less than what is already booked.
+        if first_of_month <= today <= last_of_month:
+            typical_today = dow_avg[today.weekday()] * Decimal(str(day_factor(today)))
+            if today_partial:
+                projected_remainder += max(Decimal('0'), typical_today - today_actual)
+            elif not today_recorded:
+                projected_remainder += typical_today
 
     base_forecast = actuals_total + projected_remainder
 
@@ -486,8 +506,9 @@ def _build_chart_data(year, vertical_id=None, actuals=None, company_id=None):
             rev = float((actuals.get(d.isoformat()) or {}).get('revenue', 0) or 0)
             if rev:
                 daily_actuals_map[d.day] = daily_actuals_map.get(d.day, 0) + rev
-            dow_totals[d.weekday()] += rev / day_factor(d)
-            dow_counts[d.weekday()] += 1
+            if d < today:               # today is a partial day: not part of the weekday pattern
+                dow_totals[d.weekday()] += rev / day_factor(d)
+                dow_counts[d.weekday()] += 1
             d += timedelta(days=1)
     else:
         daily_actuals_qs = list(_filter_actuals(DailyActual.objects.filter(
@@ -546,8 +567,16 @@ def _build_chart_data(year, vertical_id=None, actuals=None, company_id=None):
 
         # Forecast base: actual for past days, projected for future (without project uplift)
         day_project_uplift = _project_uplift_for_day(d)
-        if d <= today:
+        if d < today:
             cumulative_forecast_base += day_actual
+        elif d == today:
+            # The day in progress, as in calculate_forecast: a missing upload counts at its
+            # typical value; a GA4 day so far at the larger of what is booked and a typical day.
+            typical = dow_avg.get(d.weekday(), 0) * day_factor(d)
+            if actuals is not None:
+                cumulative_forecast_base += max(day_actual, typical)
+            else:
+                cumulative_forecast_base += day_actual if day in daily_actuals_map else typical
         else:
             cumulative_forecast_base += dow_avg.get(d.weekday(), 0) * day_factor(d)
         cumulative_project_uplift += day_project_uplift
