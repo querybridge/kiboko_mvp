@@ -278,8 +278,12 @@
         <div class="alert alert-warning rp-lead"><i class="fa fa-exclamation-triangle"></i> {{ r.plain_summary }}</div>
         {% elif r.verdict == 'offset' %}
         <div class="alert alert-info rp-lead"><i class="fa fa-exchange"></i> {{ r.plain_summary }}</div>
+        {% elif r.verdict == 'partial' %}
+        <div class="alert alert-info rp-lead"><i class="fa fa-info-circle"></i> {{ r.plain_summary }}</div>
+        {% elif r.verdict == 'no_gain' %}
+        <div class="alert alert-warning rp-lead"><i class="fa fa-exclamation-triangle"></i> {{ r.plain_summary }}</div>
         {% else %}
-        <div class="alert alert-info rp-lead"><i class="fa fa-question-circle"></i> {{ r.plain_summary }}</div>
+        <div class="alert alert-info rp-lead"><i class="fa fa-info-circle"></i> {{ r.plain_summary }}</div>
         {% endif %}
 
         {% if r.proj %}

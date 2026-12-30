@@ -1282,6 +1282,10 @@ def verdict_sentence(verdict, share):
         'not_mainly': (f"Sales increased mostly through other drivers; this project's targeted driver "
                        f"accounted for {pct} of the observed change."),
         'offset': "The targeted driver improved, but other drivers offset it, so overall sales didn't grow.",
+        'partial': (f"The result is mixed: this project's targeted driver accounted for {pct} of the "
+                    "observed change, and other drivers the rest. This does not establish that the "
+                    "project caused the improvement."),
+        'no_gain': "Sales did not grow, and the targeted driver did not improve.",
     }.get(verdict, "The result is mixed — see the breakdown below.")
 
 
@@ -1378,7 +1382,8 @@ def realized_perf_for_project(request, project, measure_days=30):
     delta = rp['delta']
     verb = 'rose' if delta > 0 else ('fell' if delta < 0 else 'held flat')
     mag = f"${abs(round(delta)):,}"
-    summary = f"Sales {verb} {mag} in the {measure_days} days after launch"
+    summary = (f"Sales {verb} {mag} in the {measure_days} days after launch" if delta
+               else f"Sales held flat in the {measure_days} days after launch")
     annual = float(getattr(project, 'value', 0) or 0)
     if annual > 0:
         window_proj = round(impact.annual_value_over(annual, post[0], measure_days))

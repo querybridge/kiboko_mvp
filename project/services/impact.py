@@ -197,6 +197,27 @@ def lmdi_decompose(before, after):
 ATTAINMENT_FLOOR = 0.5
 
 
+def classify_realized(delta, share, actual_lever_pct, attainment=None):
+    """Verdict for a realized result. The 15% and 40% share thresholds and the four
+    named verdicts are the method's; 'partial' (a gain with the driver behind 15-40%
+    of it) and 'no_gain' (no gain and no lever improvement) name the two cases that
+    used to fall through to 'mixed'. With the LMDI signs (a lever's contribution has
+    the sign of its move), every input lands in a named verdict; 'mixed' is kept as
+    a defensive fallback."""
+    if delta > 0 and share > 0.40 and actual_lever_pct > 0:
+        # It drove the gain; but a fraction of what was promised isn't a success.
+        return 'short' if attainment is not None and attainment < ATTAINMENT_FLOOR else 'meaningful'
+    if delta > 0 and share < 0.15:
+        return 'not_mainly'
+    if delta <= 0 and actual_lever_pct > 0:
+        return 'offset'
+    if delta > 0 and actual_lever_pct > 0:
+        return 'partial'
+    if delta <= 0:
+        return 'no_gain'
+    return 'mixed'
+
+
 def realized_performance(before, after, lever, planned_pct=None):
     """Post-launch back-half: did performance move, and was it this project's lever?
     `before`/`after` are fundamentals for the pre-launch baseline vs the post-ramp
@@ -214,15 +235,7 @@ def realized_performance(before, after, lever, planned_pct=None):
     predicted = base_sales * planned_pct if planned_pct is not None else None
     # How much of the promised lever move actually happened (1.0 = exactly as planned).
     attainment = (actual_lever_pct / planned_pct) if planned_pct else None
-    if dec['delta'] > 0 and share > 0.40 and actual_lever_pct > 0:
-        # It drove the gain; but a fraction of what was promised isn't a success.
-        verdict = 'short' if attainment is not None and attainment < ATTAINMENT_FLOOR else 'meaningful'
-    elif dec['delta'] > 0 and share < 0.15:
-        verdict = 'not_mainly'
-    elif dec['delta'] <= 0 and actual_lever_pct > 0:
-        verdict = 'offset'
-    else:
-        verdict = 'mixed'
+    verdict = classify_realized(dec['delta'], share, actual_lever_pct, attainment)
     return {
         'delta': dec['delta'], 'perf_pct': perf_pct, 'lever_contrib': lever_contrib,
         'share': share, 'actual_lever_pct': actual_lever_pct, 'planned_pct': planned_pct,
