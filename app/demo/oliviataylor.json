@@ -751,7 +751,7 @@
     [
      "2026-12-28",
      "Ready to Score",
-     "DERIVED"
+     "Six-week pilot decided in Ep 4, late Dec 2026 (CONT:132 table, row 4); day DERIVED"
     ],
     [
      "2026-12-31",
@@ -819,15 +819,15 @@
    "definition_of_done": "Test closed Mar 2; result read on contribution per eligible visitor.",
    "impact": "Measurement",
    "goal": "Contribution per eligible visitor",
-   "created": "2027-01-26",
+   "created": "2027-01-29",
    "schedule": [
     [
-     "2027-01-26",
+     "2027-01-29",
      "Ready to Score",
-     "DERIVED"
+     "Decided in Ep 8, shortly after the Jan 28 meeting (CONT:275, 296); day DERIVED"
     ],
     [
-     "2027-01-29",
+     "2027-02-01",
      "Scored",
      "DERIVED"
     ],
@@ -892,12 +892,12 @@
    "definition_of_done": "Mature-returns read in early April, then a decision on another controlled phase.",
    "impact": "Measurement",
    "goal": "Sales per added dollar vs the bar",
-   "created": "2027-01-11",
+   "created": "2027-01-12",
    "schedule": [
     [
-     "2027-01-11",
+     "2027-01-12",
      "Ready to Score",
-     "DERIVED"
+     "CANON: decided at the Ep 6 meeting, Jan 12, 2027 (CONT:275)"
     ],
     [
      "2027-01-14",
@@ -965,15 +965,15 @@
    "definition_of_done": "First repurchase read in summer 2027; decision read about 12 months after launch.",
    "impact": "Measurement",
    "goal": "Repurchase vs holdout",
-   "created": "2027-02-16",
+   "created": "2027-01-30",
    "schedule": [
     [
-     "2027-02-16",
+     "2027-01-30",
      "Ready to Score",
-     "DERIVED"
+     "Pilot decided in Ep 9, story time late Jan 2027 (CONT:231, 275, 308); day DERIVED"
     ],
     [
-     "2027-02-19",
+     "2027-02-02",
      "Scored",
      "DERIVED"
     ],
@@ -1043,7 +1043,7 @@
     [
      "2027-02-16",
      "Ready to Score",
-     "DERIVED"
+     "CANON: offer named and confirmed in Ep 11, Tue Feb 16, 2027 (CONT:349, 355)"
     ],
     [
      "2027-02-19",
@@ -1111,15 +1111,15 @@
    "definition_of_done": "Three weeks at $47.50, Jan 4 to 24, read on marginal cost per customer.",
    "impact": "Measurement",
    "goal": "Marginal CAC below 12-month value",
-   "created": "2026-12-21",
+   "created": "2026-12-15",
    "schedule": [
     [
-     "2026-12-21",
+     "2026-12-15",
      "Ready to Score",
-     "DERIVED"
+     "Decided in Ep 3, story time mid Dec 2026 (CONT:132 table, row 3); day DERIVED"
     ],
     [
-     "2026-12-24",
+     "2026-12-18",
      "Scored",
      "DERIVED"
     ],
@@ -1184,15 +1184,15 @@
    "definition_of_done": "Three weeks at $50, Jan 25 to Feb 14, read on marginal cost per customer.",
    "impact": "Measurement",
    "goal": "Marginal CAC below 12-month value",
-   "created": "2026-12-21",
+   "created": "2026-12-15",
    "schedule": [
     [
-     "2026-12-21",
+     "2026-12-15",
      "Ready to Score",
-     "DERIVED"
+     "Decided in Ep 3 (two steps), mid Dec 2026 (CONT:132 table, row 3); day DERIVED"
     ],
     [
-     "2026-12-24",
+     "2026-12-18",
      "Scored",
      "DERIVED"
     ],
