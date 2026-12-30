@@ -34,6 +34,17 @@
                 <li><strong>Date</strong> - The date of revenue (e.g., 2026-01-15 or 01/15/2026)</li>
                 <li><strong>Actual Revenue</strong> - The revenue amount for that date (e.g., 15000.00)</li>
               </ul>
+              <p>Optional columns, whole numbers for the same day:</p>
+              <ul>
+                <li><strong>Visits</strong> - sessions on the site</li>
+                <li><strong>Orders</strong> - orders placed</li>
+                <li><strong>Visitors</strong> - distinct visitors</li>
+                <li><strong>Carts</strong> - sessions that added to cart</li>
+                <li><strong>Units</strong> - items sold</li>
+              </ul>
+              <p class="text-muted">Example header: <code>Date,Actual Revenue,Visits,Orders,Visitors,Carts,Units</code>.
+                The analytics cards that need a column fill once it is uploaded; without it they show &mdash;.
+                A blank or missing column keeps what was uploaded before for that date.</p>
               <p>Select the Business Unit this data belongs to. Re-uploading a date for the same vertical will update the existing record.</p>
               <hr>
               <form method="post" enctype="multipart/form-data">

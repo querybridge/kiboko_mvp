@@ -1440,6 +1440,11 @@ def _aee_choices():
     return [c for c in AEE_ALIGNMENT_CHOICES if c[0]]
 
 
+# Optional Upload Actuals columns (header, DailyActual field), after Date and Actual Revenue.
+UPLOAD_COUNT_COLUMNS = (('visits', 'visits'), ('orders', 'orders'), ('visitors', 'visitors'),
+                        ('carts', 'carts'), ('units', 'units'))
+
+
 @login_required
 def upload_actuals(request):
     # Only units the user may enter figures for (same rule as budgets), never
@@ -1475,9 +1480,11 @@ def upload_actuals(request):
         reader = csv.DictReader(io.StringIO(decoded))
         count = 0
         errors = []
-        for i, row in enumerate(reader, start=2):
-            date_str = row.get('Date', '').strip()
-            revenue_str = row.get('Actual Revenue', '').strip()
+        for i, raw in enumerate(reader, start=2):
+            # Headers match without regard to case or surrounding spaces.
+            row = {(k or '').strip().lower(): (v or '').strip() for k, v in raw.items()}
+            date_str = row.get('date', '')
+            revenue_str = row.get('actual revenue', '')
 
             if not date_str or not revenue_str:
                 errors.append(f'Row {i}: missing Date or Actual Revenue')
@@ -1502,10 +1509,25 @@ def upload_actuals(request):
                 errors.append(f'Row {i}: invalid revenue value "{revenue_str}"')
                 continue
 
+            # Optional counts. A blank or missing column leaves what is stored for
+            # that date as it is, so a revenue-only re-upload never erases counts.
+            counts, bad = {}, None
+            for col, field in UPLOAD_COUNT_COLUMNS:
+                val = row.get(col, '').replace(',', '')
+                if not val:
+                    continue
+                if not (val.isascii() and val.isdigit()) or int(val) > 2_147_483_647:
+                    bad = f'Row {i}: {col.title()} must be a whole number of 0 or more, not "{row[col]}"'
+                    break
+                counts[field] = int(val)
+            if bad:
+                errors.append(bad)
+                continue
+
             DailyActual.objects.update_or_create(
                 date=parsed_date,
                 vertical=vertical_obj,
-                defaults={'revenue': revenue_val}
+                defaults={'revenue': revenue_val, **counts}
             )
             count += 1
 

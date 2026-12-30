@@ -276,12 +276,13 @@
               tier. If a dashboard says &ldquo;No data connected yet&rdquo;, no GA4 property, BigQuery
               connection or uploaded actuals exist for the current scope.</p>
             <p class="text-muted"><strong>Uploaded actuals</strong> (Settings &rarr; Upload Actuals) carry the
-              date and revenue. Sales, Total Sales and the budget comparisons read from them. Every
-              other card needs data an upload does not carry (visits, orders, visitors, carts,
-              units, new and returning visitors, engagement and page views, device and channel),
-              so it shows &mdash; and the page lists what is missing under &ldquo;Not in the
-              uploaded data&rdquo;. Connect Google Analytics (or BigQuery) on Data Connection to fill
-              them. Kiboko never estimates them from typical ratios. A company marked
+              date and revenue, and optionally visits, orders, visitors, carts and units. Sales, Total
+              Sales and the budget comparisons read from the revenue; the traffic, cart and order cards
+              fill from whichever optional columns were uploaded. A card that needs data the upload does
+              not carry shows &mdash;, and the page lists what is missing under &ldquo;Not in the
+              uploaded data&rdquo;. New and returning visitors, engagement and page views, and the
+              device and channel split never come from an upload: connect Google Analytics (or
+              BigQuery) on Data Connection for those. Kiboko never estimates them from typical ratios. A company marked
               <strong>Sample data</strong> is a demonstration company whose figures are generated.</p>
           </div>
         </div>
