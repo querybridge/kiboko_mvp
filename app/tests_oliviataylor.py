@@ -121,3 +121,35 @@ class CadenceTests(TestCase):
         seed('2027-01-12')
         self.assertEqual(rows(), daily)
         self.assertEqual(states(), daily_states)
+
+
+class RankingDayTests(TestCase):
+    """The five reference cards on the Ep 10 ranking date, Feb 9, 2027 (KD:66), as the
+    shipping build scores them against the backlog that exists that day. KD:66 recorded
+    82, 75, 62, 20, 54 with the pre-fix code against the Q1-close backlog; under option B
+    (a negative result is multiplied by effort) the data case falls to 35 and becomes
+    the backlog minimum, so R3 is no longer at the floor. Source: Hippo's runs, Dec 30 UTC."""
+
+    def test_feb_9_2027_reference_scores(self):
+        co = seed('2027-02-09')
+        got = {p.name: round(float(p.normalized_score) * 10)
+               for p in Project.objects.filter(vertical__company=co)}
+        self.assertEqual(
+            [got["Collector's box with every purse"], got['Complete the Look on handbag pages, no discount'],
+             got['The Society: membership for repeat customers'], got['R3 paid social, national rollout'],
+             got['Connect orders, returns and customers']],
+            [88, 82, 72, 32, 35])
+
+    def test_blocked_score_is_frozen_on_its_scheduled_day(self):
+        # On its scheduled day the move to Blocked waits until after that day's rescoring,
+        # so the frozen score is the one on that day (not the day before).
+        co = seed('2027-02-08')
+        bu = co.verticals.get()
+        projs, moves = demo_canon.apply_state(co, bu, CFG, date(2027, 2, 9))
+        r3 = projs['r3_national']
+        self.assertIn((r3.pk, 'Blocked'), moves)
+        self.assertEqual(Project.objects.get(pk=r3.pk).status, 'Scored')
+        call_command('refresh_demo', company='oliviataylor', config=os.path.join(demo_canon.CONFIG_DIR, 'oliviataylor.json'),
+                     as_of='2027-02-09', stdout=StringIO())
+        r3.refresh_from_db()
+        self.assertEqual((r3.status, round(float(r3.normalized_score) * 10)), ('Blocked', 32))

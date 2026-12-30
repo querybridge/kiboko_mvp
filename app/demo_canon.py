@@ -24,6 +24,7 @@ from django.utils import timezone
 
 CONFIG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'demo')
 SCORED_OR_LATER = ('Scored', 'Executive Approval', 'On Deck', 'WIP', 'Blocked', 'Complete')
+FREEZING = ('Blocked', 'Complete')      # statuses recompute_scores leaves untouched
 DOW = {0: 1.00, 1: 0.97, 2: 0.96, 3: 0.98, 4: 0.95, 5: 0.93, 6: 1.08}    # Mon..Sun (KD:78)
 
 
@@ -288,6 +289,7 @@ def apply_state(company, bu, cfg, today):
     objs = {o.aee_alignment: o for o in Objective.objects.filter(company=company, year=year)}
     depts = _departments()
     projs = {}
+    frozen_moves = []
     for p in cfg['projects']:
         step = _as_of(p['schedule'], today)
         if step is None:
@@ -329,8 +331,14 @@ def apply_state(company, bu, cfg, today):
                 ScoreVote.objects.filter(project=pr).update(created=at, updated=at)
                 changed = True
         if pr.status != step[1]:
-            pr.status = step[1]
-            changed = True
+            if step[1] in FREEZING and _d(step[0]) == today and pr.status in SCORED_OR_LATER:
+                # Kiboko stops rescoring a Blocked or Complete project, so it keeps the score it
+                # had when it moved. Move it after today's rescoring (advance), so the frozen
+                # score is the one on its scheduled day, against that day's backlog.
+                frozen_moves.append((pr.pk, step[1]))
+            else:
+                pr.status = step[1]
+                changed = True
         if owner and pr.owner_id != owner.pk:
             pr.owner = owner
             changed = True
@@ -364,7 +372,7 @@ def apply_state(company, bu, cfg, today):
             row = ProjectComment.objects.create(project=pr, author=users[c['author']], text=c['text'],
                                                 approved_comment=True)
             ProjectComment.objects.filter(pk=row.pk).update(created_date=timezone.make_aware(at))
-    return projs
+    return projs, frozen_moves
 
 
 def story_days(cfg, today):
@@ -381,9 +389,16 @@ def advance(company, cfg, today, stdout=None):
     bu = company.verticals.get(name=cfg['business_unit']['name'])
     with mail.suppressed():
         n = write_actuals(bu, cfg, today - timedelta(days=1))
-        projs = apply_state(company, bu, cfg, today)
+        projs, frozen_moves = apply_state(company, bu, cfg, today)
         with pinned_today(today):
             impact.recompute_scores(company=company)
+            if frozen_moves:
+                from strategy.models import Project
+                for pk, status in frozen_moves:
+                    pr = Project.objects.get(pk=pk)
+                    pr.status = status
+                    pr.save()
+                impact.recompute_scores(company=company)
     if stdout:
         stdout.write(f'  {bu.name}: {n} days written; {len(projs)} projects in their state for {today}')
     return n, projs
