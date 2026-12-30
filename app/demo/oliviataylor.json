@@ -1,0 +1,1346 @@
+{
+ "version": "ot-demo-1.0 (2026-12-30 UTC)",
+ "canon": true,
+ "note": "OliviaTaylor demo company. Fictional; never presented as a real client. Values marked DERIVED are Hippo's, not canon, and need Mark's check before they appear in a captured frame.",
+ "sources": "Hub 03 - Kiboko/HIPPO-OLIVIATAYLOR-DEMO-PLAN-2026-12-30-UTC.md; Mark's (formerly Reboot's) kiboko-demo seed (read only)",
+ "slug": "oliviataylor",
+ "organization": {
+  "name": "OliviaTaylor",
+  "slug": "oliviataylor",
+  "kind": "direct",
+  "billing_exempt": true,
+  "plan_status": "active",
+  "billing_legal_name": "OliviaTaylor (fictional)",
+  "billing_email": "finance@oliviataylor.example"
+ },
+ "company": {
+  "name": "OliviaTaylor",
+  "slug": "oliviataylor",
+  "legal_name": "OliviaTaylor",
+  "website": "OliviaTaylor.com",
+  "address1": "The URSA",
+  "city": "Miami",
+  "state": "FL",
+  "country": "United States",
+  "time_zone": "America/New_York"
+ },
+ "business_unit": {
+  "name": "OliviaTaylor.com",
+  "currency": "USD",
+  "timezone": "America/New_York",
+  "general_manager": "yasmine"
+ },
+ "users": [
+  {
+   "username": "laura",
+   "first": "Laura",
+   "last": "Williams",
+   "email": "laura.williams@oliviataylor.example",
+   "roles": [
+    "executive"
+   ],
+   "membership": "admin",
+   "department": null,
+   "lander": "pipeline",
+   "joined": "2026-11-02",
+   "basis": "KD:29, KD:33, KD:43 (Mark's tenant, formerly Reboot's); titles LED:63-67"
+  },
+  {
+   "username": "jeff",
+   "first": "Jeff",
+   "last": "Byrne",
+   "email": "jeff.byrne@oliviataylor.example",
+   "roles": [
+    "executive"
+   ],
+   "membership": "member",
+   "department": null,
+   "lander": "",
+   "joined": "2026-11-02",
+   "basis": "KD:29, KD:33, KD:43 (Mark's tenant, formerly Reboot's); titles LED:63-67"
+  },
+  {
+   "username": "yasmine",
+   "first": "Yasmine",
+   "last": "Herrera",
+   "email": "yasmine.herrera@oliviataylor.example",
+   "roles": [
+    "executive",
+    "business_unit_leader"
+   ],
+   "membership": "member",
+   "department": "Marketing",
+   "lander": "",
+   "joined": "2026-11-02",
+   "basis": "KD:29, KD:33, KD:43 (Mark's tenant, formerly Reboot's); titles LED:63-67"
+  },
+  {
+   "username": "michael",
+   "first": "Michael",
+   "last": "Anderson",
+   "email": "michael.anderson@oliviataylor.example",
+   "roles": [
+    "analyst"
+   ],
+   "membership": "member",
+   "department": "Analytics",
+   "lander": "",
+   "joined": "2026-11-02",
+   "basis": "KD:29, KD:33, KD:43 (Mark's tenant, formerly Reboot's); titles LED:63-67"
+  },
+  {
+   "username": "nathan",
+   "first": "Nathan",
+   "last": "Torres",
+   "email": "nathan.torres@oliviataylor.example",
+   "roles": [
+    "business_unit_leader"
+   ],
+   "membership": "member",
+   "department": null,
+   "lander": "",
+   "joined": "2027-04-05",
+   "basis": "Arrives Apr 5, 2027 (LED:71, CHR-009); role DERIVED from his title (LED:70)"
+  }
+ ],
+ "org_admin": "laura",
+ "estimator": {
+  "margin_factor": "0.30",
+  "default_ramp_days": 30,
+  "baseline_window_days": 90,
+  "basis": "S2:96 gross x 30%; LED:348 ($3.03 bar)"
+ },
+ "objectives": {
+  "year": 2027,
+  "names": {
+   "attract_traffic": "Grow profitable new and returning customers",
+   "engage_customers": "Convert more of the right visits",
+   "expand_purchase": "Grow order value per customer"
+  }
+ },
+ "budgets": {
+  "2027-01": {
+   "amount": "6107400.00",
+   "basis": "CANON aired (KD:71)"
+  },
+  "2027-02": {
+   "amount": "7047000.00",
+   "basis": "CANON aired"
+  },
+  "2027-03": {
+   "amount": "6577200.00",
+   "basis": "CANON aired"
+  },
+  "2027-04": {
+   "amount": "6533333.33",
+   "basis": "FIN-023 Q2 total (LED:146); month DERIVED by HIP-DR-003 (a)"
+  },
+  "2027-05": {
+   "amount": "7933333.33",
+   "basis": "FIN-023 Q2 total (LED:146); month DERIVED by HIP-DR-003 (a)"
+  },
+  "2027-06": {
+   "amount": "6533333.34",
+   "basis": "FIN-023 Q2 total (LED:146); month DERIVED by HIP-DR-003 (a)"
+  },
+  "2027-07": {
+   "amount": "6975609.75",
+   "basis": "FIN-023 Q3 total (LED:146); month DERIVED by HIP-DR-003 (a)"
+  },
+  "2027-08": {
+   "amount": "7512195.12",
+   "basis": "FIN-023 Q3 total (LED:146); month DERIVED by HIP-DR-003 (a)"
+  },
+  "2027-09": {
+   "amount": "7512195.13",
+   "basis": "FIN-023 Q3 total (LED:146); month DERIVED by HIP-DR-003 (a)"
+  },
+  "2027-10": {
+   "amount": "6939644.44",
+   "basis": "FIN-023 Q4 total (LED:146); month DERIVED by HIP-DR-003 (a)"
+  },
+  "2027-11": {
+   "amount": "11276922.22",
+   "basis": "FIN-023 Q4 total (LED:146); month DERIVED by HIP-DR-003 (a)"
+  },
+  "2027-12": {
+   "amount": "13011833.34",
+   "basis": "FIN-023 Q4 total (LED:146); month DERIVED by HIP-DR-003 (a)"
+  }
+ },
+ "history_start": "2026-01-01",
+ "horizon": "2027-06-30",
+ "horizon_basis": "Q3 2027 has no canon actuals (LED:136, 151): nothing is generated after Jun 30, 2027 (decision 4, due before Jul 1, 2027)",
+ "segments": [
+  {
+   "start": "2026-01-01",
+   "end": "2026-01-31",
+   "revenue": "5655000.00",
+   "orders": 45240,
+   "basis": "CANON: FY2026 month (CONT:38-52), orders CONT:34"
+  },
+  {
+   "start": "2026-02-01",
+   "end": "2026-02-28",
+   "revenue": "6525000.00",
+   "orders": 52200,
+   "basis": "CANON: FY2026 month (CONT:38-52), orders CONT:34"
+  },
+  {
+   "start": "2026-03-01",
+   "end": "2026-03-31",
+   "revenue": "6090000.00",
+   "orders": 48720,
+   "basis": "CANON: FY2026 month (CONT:38-52), orders CONT:34"
+  },
+  {
+   "start": "2026-04-01",
+   "end": "2026-04-30",
+   "revenue": "6090000.00",
+   "orders": 48720,
+   "basis": "CANON: FY2026 month (CONT:38-52), orders CONT:34"
+  },
+  {
+   "start": "2026-05-01",
+   "end": "2026-05-31",
+   "revenue": "7395000.00",
+   "orders": 59160,
+   "basis": "CANON: FY2026 month (CONT:38-52), orders CONT:34"
+  },
+  {
+   "start": "2026-06-01",
+   "end": "2026-06-30",
+   "revenue": "6090000.00",
+   "orders": 48720,
+   "basis": "CANON: FY2026 month (CONT:38-52), orders CONT:34"
+  },
+  {
+   "start": "2026-07-01",
+   "end": "2026-07-31",
+   "revenue": "5655000.00",
+   "orders": 45240,
+   "basis": "CANON: FY2026 month (CONT:38-52), orders CONT:34"
+  },
+  {
+   "start": "2026-08-01",
+   "end": "2026-08-31",
+   "revenue": "6090000.00",
+   "orders": 48720,
+   "basis": "CANON: FY2026 month (CONT:38-52), orders CONT:34"
+  },
+  {
+   "start": "2026-09-01",
+   "end": "2026-09-30",
+   "revenue": "6090000.00",
+   "orders": 48720,
+   "basis": "CANON: FY2026 month (CONT:38-52), orders CONT:34"
+  },
+  {
+   "start": "2026-10-01",
+   "end": "2026-10-31",
+   "revenue": "6960000.00",
+   "orders": 55680,
+   "basis": "CANON: FY2026 month (CONT:38-52), orders CONT:34"
+  },
+  {
+   "start": "2026-11-01",
+   "end": "2026-11-30",
+   "revenue": "11310000.00",
+   "orders": 90480,
+   "basis": "CANON: FY2026 month (CONT:38-52), orders CONT:34"
+  },
+  {
+   "start": "2026-12-01",
+   "end": "2026-12-31",
+   "revenue": "13050000.00",
+   "orders": 104400,
+   "basis": "CANON: FY2026 month (CONT:38-52), orders CONT:34"
+  },
+  {
+   "start": "2027-01-01",
+   "end": "2027-01-31",
+   "revenue": "5300000.00",
+   "orders": 42400,
+   "basis": "CANON: Q1 2027 flash segment (CONT:358; KD:73); orders DERIVED at AOV 125"
+  },
+  {
+   "start": "2027-02-01",
+   "end": "2027-02-14",
+   "revenue": "4031600.00",
+   "orders": 32253,
+   "basis": "CANON: Q1 2027 flash segment (CONT:358; KD:73); orders DERIVED at AOV 125"
+  },
+  {
+   "start": "2027-02-15",
+   "end": "2027-02-28",
+   "revenue": "2010000.00",
+   "orders": 16080,
+   "basis": "CANON: Q1 2027 flash segment (CONT:358; KD:73); orders DERIVED at AOV 125"
+  },
+  {
+   "start": "2027-03-01",
+   "end": "2027-03-31",
+   "revenue": "6436000.00",
+   "orders": 53190,
+   "basis": "CANON: Q1 2027 flash segment (CONT:358; KD:73); orders DERIVED at AOV 121"
+  },
+  {
+   "start": "2027-04-01",
+   "end": "2027-04-30",
+   "revenue": "6365333.34",
+   "orders": 52566,
+   "basis": "Q2 total CANON 20,460,000 (LED:135); month split DERIVED by HIP-DR-003 (a); orders DERIVED from the S2:73 fixture (168,960)"
+  },
+  {
+   "start": "2027-05-01",
+   "end": "2027-05-31",
+   "revenue": "7729333.33",
+   "orders": 63829,
+   "basis": "Q2 total CANON 20,460,000 (LED:135); month split DERIVED by HIP-DR-003 (a); orders DERIVED from the S2:73 fixture (168,960)"
+  },
+  {
+   "start": "2027-06-01",
+   "end": "2027-06-30",
+   "revenue": "6365333.33",
+   "orders": 52565,
+   "basis": "Q2 total CANON 20,460,000 (LED:135); month split DERIVED by HIP-DR-003 (a); orders DERIVED from the S2:73 fixture (168,960)"
+  }
+ ],
+ "extra_units": [
+  {
+   "start": "2027-01-11",
+   "end": "2027-02-21",
+   "units": 1419,
+   "basis": "Box pilot boxes (I05; KD:80)"
+  }
+ ],
+ "funnel": {
+  "basis": "GENERATED, not canon (KD:81-82; TP:442-449)",
+  "units_per_order": 1.6,
+  "cart_rate": 0.084,
+  "visits_per_visitor": 1.16,
+  "conversion_default": 0.021,
+  "conversion": [
+   [
+    "2026-11-01",
+    "2026-11-30",
+    0.0245
+   ],
+   [
+    "2026-12-01",
+    "2026-12-31",
+    0.026
+   ],
+   [
+    "2027-01-01",
+    "2027-01-31",
+    0.0195
+   ],
+   [
+    "2027-02-01",
+    "2027-02-14",
+    0.0235
+   ]
+  ]
+ },
+ "rng_seed": 20261212,
+ "projects": [
+  {
+   "key": "box_rollout",
+   "name": "Collector's box with every purse",
+   "owner": "jeff",
+   "owner_changes": [
+    [
+     "2027-04-05",
+     "nathan",
+     "CANON: Nathan accountable for P02 in S2 (S2:134)"
+    ]
+   ],
+   "aee": "expand_purchase",
+   "lever": "units_per_order",
+   "s0_annual": "6000000",
+   "target_from": "1.0000",
+   "target_to": "1.0615",
+   "ramp_days": 30,
+   "capability": "fully",
+   "effort": "S",
+   "direct_expense": 0,
+   "expense_type": "one_time",
+   "go_live": "2027-04-19",
+   "year": 2027,
+   "quarter": 2,
+   "analyst_value": 369000,
+   "analyst_note": "Estimate as of Feb 9: 60,000 purse orders a year x 41% attach x $15 box (midpoint of the 20% to 62% range). Revenue equivalent; the pilot read comes after the 30-day return window.",
+   "why": "Offer a $15 collector's box with every purse. Customers asked for it, and the box earns something beside the cost of free purse shipping.",
+   "definition_of_done": "Box offered on every purse order sitewide after the pilot read, with returns and damage tracked.",
+   "impact": "More units per purse order",
+   "goal": "Box attach on purse orders",
+   "created": "2027-02-02",
+   "schedule": [
+    [
+     "2027-02-02",
+     "Ready to Score",
+     "DERIVED: created (KD seed)"
+    ],
+    [
+     "2027-02-05",
+     "Scored",
+     "DERIVED: votes 3 days after creation (KD seed)"
+    ],
+    [
+     "2027-02-09",
+     "Executive Approval",
+     "CANON: Ep 10 ranking, Feb 9 (KD:49, KD:66)"
+    ]
+   ],
+   "votes": {
+    "laura": [
+     8,
+     8,
+     6,
+     7,
+     2
+    ],
+    "jeff": [
+     8,
+     9,
+     7,
+     7,
+     2
+    ],
+    "yasmine": [
+     8,
+     8,
+     6,
+     7,
+     2
+    ],
+    "michael": [
+     7,
+     8,
+     6,
+     7,
+     3
+    ]
+   }
+  },
+  {
+   "key": "ctl_rollout",
+   "name": "Complete the Look on handbag pages, no discount",
+   "owner": "yasmine",
+   "owner_changes": [],
+   "aee": "engage_customers",
+   "lever": "cart_creation",
+   "s0_annual": "13920000",
+   "target_from": "1.0000",
+   "target_to": "1.0240",
+   "ramp_days": 30,
+   "capability": "fully",
+   "effort": "S",
+   "direct_expense": 0,
+   "expense_type": "one_time",
+   "go_live": "2027-05-03",
+   "year": 2027,
+   "quarter": 2,
+   "analyst_value": 334080,
+   "analyst_note": "Estimate as of Feb 9: 139,200 handbag orders x 3 pts necklace attach x $80 necklace. Revenue equivalent. A test on handbag pages runs Feb 10 to Mar 2 before any rollout.",
+   "why": "Show an in-stock necklace that completes the look on handbag pages, at the same price. Judged on contribution per eligible visitor after returns, not on attachment alone.",
+   "definition_of_done": "Placement live on the handbag pages the test supports, with no discount.",
+   "impact": "More carts from handbag visits",
+   "goal": "Necklace attachment, no discount",
+   "created": "2027-02-02",
+   "schedule": [
+    [
+     "2027-02-02",
+     "Ready to Score",
+     "DERIVED"
+    ],
+    [
+     "2027-02-05",
+     "Scored",
+     "DERIVED"
+    ],
+    [
+     "2027-02-09",
+     "Executive Approval",
+     "CANON: Ep 10 ranking (KD:50)"
+    ]
+   ],
+   "votes": {
+    "laura": [
+     7,
+     7,
+     5,
+     7,
+     3
+    ],
+    "jeff": [
+     6,
+     6,
+     5,
+     6,
+     4
+    ],
+    "yasmine": [
+     8,
+     7,
+     5,
+     6,
+     3
+    ],
+    "michael": [
+     7,
+     7,
+     5,
+     7,
+     4
+    ]
+   }
+  },
+  {
+   "key": "society",
+   "name": "The Society: membership for repeat customers",
+   "owner": "yasmine",
+   "owner_changes": [],
+   "aee": "attract_traffic",
+   "lever": "visits_per_visitor",
+   "s0_annual": "22500000",
+   "target_from": "1.0000",
+   "target_to": "1.0800",
+   "ramp_days": 365,
+   "capability": "mostly",
+   "effort": "L",
+   "direct_expense": 0,
+   "expense_type": "one_time",
+   "go_live": "2027-10-08",
+   "year": 2027,
+   "quarter": 4,
+   "analyst_value": 48000,
+   "analyst_note": "12-month value of the pilot: 6,000 invited x 8 pts x $100. The $1.8M gross is a matured-cohort potential before program costs, not a 12-month figure.",
+   "why": "A membership that gives repeat customers early access and service rather than discounts. Pilot first (The Edit), program only if repurchase moves.",
+   "definition_of_done": "Program decision after the pilot's first repurchase read; members tracked against a holdout.",
+   "impact": "More return visits per customer",
+   "goal": "Repeat rate from 27% toward 35%",
+   "created": "2027-02-03",
+   "schedule": [
+    [
+     "2027-02-03",
+     "Ready to Score",
+     "DERIVED"
+    ],
+    [
+     "2027-02-06",
+     "Scored",
+     "DERIVED"
+    ],
+    [
+     "2027-02-09",
+     "Executive Approval",
+     "CANON: Ep 10 ranking (KD:51)"
+    ]
+   ],
+   "votes": {
+    "laura": [
+     9,
+     6,
+     3,
+     4,
+     5
+    ],
+    "jeff": [
+     6,
+     5,
+     3,
+     4,
+     6
+    ],
+    "yasmine": [
+     9,
+     6,
+     3,
+     5,
+     5
+    ],
+    "michael": [
+     7,
+     6,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "key": "r3_national",
+   "name": "R3 paid social, national rollout",
+   "owner": "yasmine",
+   "owner_changes": [],
+   "aee": "attract_traffic",
+   "lever": "visitors",
+   "s0_annual": "26400000",
+   "target_from": "1.0000",
+   "target_to": "1.0800",
+   "ramp_days": 30,
+   "capability": "mostly",
+   "effort": "S",
+   "direct_expense": 80000,
+   "expense_type": "monthly",
+   "go_live": "2027-05-03",
+   "year": 2027,
+   "quarter": 2,
+   "analyst_value": null,
+   "analyst_note": "",
+   "why": "National paid social with R3 at $80K a month. Decide after the matched-market test's mature-returns read in April.",
+   "definition_of_done": "Go or no-go on national spend, based on the April read against the bar.",
+   "impact": "More new visitors from paid social",
+   "goal": "Clear the per-dollar bar",
+   "created": "2027-02-04",
+   "schedule": [
+    [
+     "2027-02-04",
+     "Ready to Score",
+     "DERIVED"
+    ],
+    [
+     "2027-02-07",
+     "Scored",
+     "DERIVED"
+    ],
+    [
+     "2027-02-09",
+     "Blocked",
+     "CANON: \"awaiting the April geo readout\" (KD:52)"
+    ]
+   ],
+   "votes": {
+    "laura": [
+     5,
+     6,
+     2,
+     3,
+     7
+    ],
+    "jeff": [
+     3,
+     4,
+     2,
+     2,
+     8
+    ],
+    "yasmine": [
+     5,
+     6,
+     2,
+     3,
+     7
+    ],
+    "michael": [
+     4,
+     5,
+     2,
+     3,
+     7
+    ]
+   }
+  },
+  {
+   "key": "data_case",
+   "name": "Connect orders, returns and customers",
+   "owner": "michael",
+   "owner_changes": [],
+   "aee": "engage_customers",
+   "lever": "cart_completion",
+   "s0_annual": "87000000",
+   "target_from": "1.0000",
+   "target_to": "1.0000",
+   "ramp_days": 30,
+   "capability": "stretch",
+   "effort": "L",
+   "direct_expense": 210000,
+   "expense_type": "one_time",
+   "go_live": "2027-06-28",
+   "year": 2027,
+   "quarter": 2,
+   "analyst_value": 0,
+   "analyst_note": "Enabling project: no standalone revenue claimed. First-year cost about $210K.",
+   "why": "One record of orders, returns and customers, so results are read after returns and by customer. The CRM comes after that.",
+   "definition_of_done": "Daily feed of orders, returns and customers reconciled to the books.",
+   "impact": "Enabling (no standalone revenue)",
+   "goal": "Reconciled customer data",
+   "created": "2027-02-05",
+   "schedule": [
+    [
+     "2027-02-05",
+     "Ready to Score",
+     "DERIVED"
+    ],
+    [
+     "2027-02-08",
+     "Scored",
+     "DERIVED"
+    ],
+    [
+     "2027-02-09",
+     "On Deck",
+     "Q1-close state (KD:53); date DERIVED"
+    ]
+   ],
+   "votes": {
+    "laura": [
+     5,
+     8,
+     6,
+     7,
+     3
+    ],
+    "jeff": [
+     4,
+     8,
+     7,
+     8,
+     3
+    ],
+    "yasmine": [
+     6,
+     7,
+     5,
+     7,
+     3
+    ],
+    "michael": [
+     6,
+     9,
+     6,
+     8,
+     3
+    ]
+   }
+  },
+  {
+   "key": "box_pilot",
+   "name": "Collector's box pilot, half of purse shoppers",
+   "owner": "jeff",
+   "owner_changes": [
+    [
+     "2027-04-05",
+     "nathan",
+     "CANON: S2:134"
+    ]
+   ],
+   "aee": "expand_purchase",
+   "lever": "units_per_order",
+   "s0_annual": "3000000",
+   "target_from": "1.0000",
+   "target_to": "1.0615",
+   "ramp_days": 1,
+   "capability": "fully",
+   "effort": "XS",
+   "direct_expense": 0,
+   "expense_type": "one_time",
+   "go_live": "2027-01-11",
+   "year": 2027,
+   "quarter": 1,
+   "analyst_value": null,
+   "analyst_note": "",
+   "why": "Randomized pilot: half of purse shoppers offered the $15 box, half not.",
+   "definition_of_done": "Pilot Jan 11 to Feb 21; read after the 30-day return window.",
+   "impact": "Box attach and contribution per visit",
+   "goal": "Measure before rolling out",
+   "created": "2026-12-28",
+   "schedule": [
+    [
+     "2026-12-28",
+     "Ready to Score",
+     "DERIVED"
+    ],
+    [
+     "2026-12-31",
+     "Scored",
+     "DERIVED"
+    ],
+    [
+     "2027-01-11",
+     "Complete",
+     "CANON: pilot launched Jan 11 (CONT:351; KD:54)"
+    ]
+   ],
+   "votes": {
+    "laura": [
+     8,
+     7,
+     6,
+     7,
+     2
+    ],
+    "jeff": [
+     8,
+     8,
+     7,
+     7,
+     2
+    ],
+    "yasmine": [
+     8,
+     7,
+     6,
+     7,
+     2
+    ],
+    "michael": [
+     7,
+     7,
+     6,
+     7,
+     2
+    ]
+   }
+  },
+  {
+   "key": "ctl_test",
+   "name": "Complete the Look test, handbag pages",
+   "owner": "yasmine",
+   "owner_changes": [],
+   "aee": "engage_customers",
+   "lever": "cart_creation",
+   "s0_annual": "13920000",
+   "target_from": "1.0000",
+   "target_to": "1.0000",
+   "ramp_days": 1,
+   "capability": "fully",
+   "effort": "XS",
+   "direct_expense": 0,
+   "expense_type": "one_time",
+   "go_live": "2027-02-10",
+   "year": 2027,
+   "quarter": 1,
+   "analyst_value": 0,
+   "analyst_note": "Measurement project: the value sits on the rollout decision.",
+   "why": "90,000 eligible visitors per arm, Feb 10 to Mar 2, same price, judged on contribution per visitor.",
+   "definition_of_done": "Test closed Mar 2; result read on contribution per eligible visitor.",
+   "impact": "Measurement",
+   "goal": "Contribution per eligible visitor",
+   "created": "2027-01-26",
+   "schedule": [
+    [
+     "2027-01-26",
+     "Ready to Score",
+     "DERIVED"
+    ],
+    [
+     "2027-01-29",
+     "Scored",
+     "DERIVED"
+    ],
+    [
+     "2027-02-10",
+     "Complete",
+     "CANON: test launched Feb 10 (CONT:351; KD:55)"
+    ]
+   ],
+   "votes": {
+    "laura": [
+     7,
+     6,
+     5,
+     6,
+     2
+    ],
+    "jeff": [
+     5,
+     6,
+     5,
+     6,
+     3
+    ],
+    "yasmine": [
+     8,
+     7,
+     5,
+     6,
+     2
+    ],
+    "michael": [
+     7,
+     7,
+     5,
+     6,
+     2
+    ]
+   }
+  },
+  {
+   "key": "geo_test",
+   "name": "Matched-market test: R3 paid social",
+   "owner": "yasmine",
+   "owner_changes": [],
+   "aee": "attract_traffic",
+   "lever": "visitors",
+   "s0_annual": "26400000",
+   "target_from": "1.0000",
+   "target_to": "1.0000",
+   "ramp_days": 1,
+   "capability": "mostly",
+   "effort": "S",
+   "direct_expense": 0,
+   "expense_type": "one_time",
+   "go_live": "2027-04-09",
+   "year": 2027,
+   "quarter": 1,
+   "analyst_value": 0,
+   "analyst_note": "Measurement project run by R3 with an independent read by Michael. Value sits on the national rollout decision.",
+   "why": "Added spend in test markets against matched control markets, Jan 18 to Feb 28.",
+   "definition_of_done": "Mature-returns read in early April, then a decision on another controlled phase.",
+   "impact": "Measurement",
+   "goal": "Sales per added dollar vs the bar",
+   "created": "2027-01-11",
+   "schedule": [
+    [
+     "2027-01-11",
+     "Ready to Score",
+     "DERIVED"
+    ],
+    [
+     "2027-01-14",
+     "Scored",
+     "DERIVED"
+    ],
+    [
+     "2027-01-18",
+     "WIP",
+     "CANON: test markets live Jan 18 (CONT:351; KD:56)"
+    ]
+   ],
+   "votes": {
+    "laura": [
+     5,
+     7,
+     3,
+     4,
+     4
+    ],
+    "jeff": [
+     4,
+     6,
+     3,
+     4,
+     5
+    ],
+    "yasmine": [
+     6,
+     7,
+     3,
+     5,
+     4
+    ],
+    "michael": [
+     5,
+     7,
+     3,
+     5,
+     4
+    ]
+   }
+  },
+  {
+   "key": "edit_pilot",
+   "name": "The Edit pilot: 6,000 invited, 6,000 holdout",
+   "owner": "yasmine",
+   "owner_changes": [],
+   "aee": "attract_traffic",
+   "lever": "visits_per_visitor",
+   "s0_annual": "600000",
+   "target_from": "1.0000",
+   "target_to": "1.0000",
+   "ramp_days": 1,
+   "capability": "mostly",
+   "effort": "M",
+   "direct_expense": 0,
+   "expense_type": "one_time",
+   "go_live": "2027-07-15",
+   "year": 2027,
+   "quarter": 1,
+   "analyst_value": 0,
+   "analyst_note": "Pilot for The Society. Launch status only; the value sits on the program decision.",
+   "why": "12,000 eligible first-time customers: 6,000 invited, 6,000 held out. Invitations Mar 8.",
+   "definition_of_done": "First repurchase read in summer 2027; decision read about 12 months after launch.",
+   "impact": "Measurement",
+   "goal": "Repurchase vs holdout",
+   "created": "2027-02-16",
+   "schedule": [
+    [
+     "2027-02-16",
+     "Ready to Score",
+     "DERIVED"
+    ],
+    [
+     "2027-02-19",
+     "Scored",
+     "DERIVED"
+    ],
+    [
+     "2027-03-08",
+     "WIP",
+     "CANON: invitations Mar 8 (CONT:351; KD:57)"
+    ]
+   ],
+   "votes": {
+    "laura": [
+     9,
+     6,
+     3,
+     5,
+     3
+    ],
+    "jeff": [
+     6,
+     5,
+     3,
+     4,
+     4
+    ],
+    "yasmine": [
+     9,
+     6,
+     3,
+     5,
+     3
+    ],
+    "michael": [
+     7,
+     6,
+     3,
+     5,
+     3
+    ]
+   }
+  },
+  {
+   "key": "spring_hundred",
+   "name": "The Spring Hundred: invitations and purses at $90",
+   "owner": "yasmine",
+   "owner_changes": [],
+   "aee": "engage_customers",
+   "lever": "cart_completion",
+   "s0_annual": "6071000",
+   "target_from": "1.0000",
+   "target_to": "1.0800",
+   "ramp_days": 1,
+   "capability": "fully",
+   "effort": "S",
+   "direct_expense": 0,
+   "expense_type": "one_time",
+   "go_live": "2027-03-04",
+   "year": 2027,
+   "quarter": 1,
+   "analyst_value": 485680,
+   "analyst_note": "One-off March event, not recurring. Invitations $449,280 measured against a 10% holdout; purses at $90 +$36,400 vs forecast (not randomized).",
+   "why": "Invite 270,000 one-time and lapsed customers to full-price spring pieces at $100 and under, with a random 10% held out. Purses at $90 sitewide, Mar 4 to 31.",
+   "definition_of_done": "Read against the holdout after Mar 31.",
+   "impact": "More completed orders in March",
+   "goal": "Close part of the Q1 gap",
+   "created": "2027-02-16",
+   "schedule": [
+    [
+     "2027-02-16",
+     "Ready to Score",
+     "DERIVED"
+    ],
+    [
+     "2027-02-19",
+     "Scored",
+     "DERIVED"
+    ],
+    [
+     "2027-03-04",
+     "Complete",
+     "CANON: launched Mar 4 (CONT:351; KD:58)"
+    ]
+   ],
+   "votes": {
+    "laura": [
+     8,
+     8,
+     4,
+     6,
+     4
+    ],
+    "jeff": [
+     6,
+     7,
+     4,
+     6,
+     5
+    ],
+    "yasmine": [
+     8,
+     8,
+     4,
+     6,
+     4
+    ],
+    "michael": [
+     7,
+     8,
+     4,
+     6,
+     4
+    ]
+   }
+  },
+  {
+   "key": "cac_step1",
+   "name": "CAC cap step 1: $45 to $47.50, skincare and gift sets",
+   "owner": "yasmine",
+   "owner_changes": [],
+   "aee": "attract_traffic",
+   "lever": "visitors",
+   "s0_annual": "10960000",
+   "target_from": "1.0000",
+   "target_to": "1.0000",
+   "ramp_days": 1,
+   "capability": "fully",
+   "effort": "XXS",
+   "direct_expense": 0,
+   "expense_type": "one_time",
+   "go_live": "2027-01-04",
+   "year": 2027,
+   "quarter": 1,
+   "analyst_value": 0,
+   "analyst_note": "Kept at $47.50: about break-even to slightly positive (before/after, not randomized).",
+   "why": "Raise the collection's acquisition cap in two steps and keep only the step that pays.",
+   "definition_of_done": "Three weeks at $47.50, Jan 4 to 24, read on marginal cost per customer.",
+   "impact": "Measurement",
+   "goal": "Marginal CAC below 12-month value",
+   "created": "2026-12-21",
+   "schedule": [
+    [
+     "2026-12-21",
+     "Ready to Score",
+     "DERIVED"
+    ],
+    [
+     "2026-12-24",
+     "Scored",
+     "DERIVED"
+    ],
+    [
+     "2027-01-04",
+     "Complete",
+     "CANON: Jan 4 to 24, kept (CONT:351; KD:59)"
+    ]
+   ],
+   "votes": {
+    "laura": [
+     5,
+     6,
+     4,
+     6,
+     3
+    ],
+    "jeff": [
+     4,
+     6,
+     5,
+     6,
+     3
+    ],
+    "yasmine": [
+     5,
+     6,
+     4,
+     6,
+     3
+    ],
+    "michael": [
+     5,
+     6,
+     4,
+     6,
+     3
+    ]
+   }
+  },
+  {
+   "key": "cac_step2",
+   "name": "CAC cap step 2: $47.50 to $50, skincare and gift sets",
+   "owner": "yasmine",
+   "owner_changes": [],
+   "aee": "attract_traffic",
+   "lever": "visitors",
+   "s0_annual": "10960000",
+   "target_from": "1.0000",
+   "target_to": "1.0000",
+   "ramp_days": 1,
+   "capability": "fully",
+   "effort": "XXS",
+   "direct_expense": 0,
+   "expense_type": "one_time",
+   "go_live": "2027-01-25",
+   "year": 2027,
+   "quarter": 1,
+   "analyst_value": 0,
+   "analyst_note": "Tested and rejected: the next customers cost more than they are worth. Back to $47.50.",
+   "why": "Second step of the cap test.",
+   "definition_of_done": "Three weeks at $50, Jan 25 to Feb 14, read on marginal cost per customer.",
+   "impact": "Measurement",
+   "goal": "Marginal CAC below 12-month value",
+   "created": "2026-12-21",
+   "schedule": [
+    [
+     "2026-12-21",
+     "Ready to Score",
+     "DERIVED"
+    ],
+    [
+     "2026-12-24",
+     "Scored",
+     "DERIVED"
+    ],
+    [
+     "2027-01-25",
+     "Complete",
+     "CANON: Jan 25 to Feb 14, rejected (CONT:351; KD:60)"
+    ]
+   ],
+   "votes": {
+    "laura": [
+     5,
+     5,
+     3,
+     6,
+     4
+    ],
+    "jeff": [
+     3,
+     4,
+     3,
+     6,
+     5
+    ],
+    "yasmine": [
+     5,
+     5,
+     3,
+     6,
+     4
+    ],
+    "michael": [
+     4,
+     5,
+     3,
+     6,
+     5
+    ]
+   }
+  }
+ ],
+ "actions": [
+  {
+   "project": "geo_test",
+   "name": "Test markets live, Jan 18 to Feb 28",
+   "owner": "yasmine",
+   "department": "Marketing",
+   "launch": "2027-02-28",
+   "final_progress": 100,
+   "final_status": "Complete"
+  },
+  {
+   "project": "geo_test",
+   "name": "Preliminary read, matched markets (Michael)",
+   "owner": "michael",
+   "department": "Analytics",
+   "launch": "2027-03-01",
+   "final_progress": 100,
+   "final_status": "Complete"
+  },
+  {
+   "project": "geo_test",
+   "name": "Mature-returns read",
+   "owner": "michael",
+   "department": "Analytics",
+   "launch": "2027-04-09",
+   "final_progress": 0,
+   "final_status": "WIP"
+  },
+  {
+   "project": "edit_pilot",
+   "name": "Invitations sent: 6,000 invited, 6,000 holdout",
+   "owner": "yasmine",
+   "department": "Marketing",
+   "launch": "2027-03-08",
+   "final_progress": 100,
+   "final_status": "Complete"
+  },
+  {
+   "project": "edit_pilot",
+   "name": "First repurchase read",
+   "owner": "michael",
+   "department": "Analytics",
+   "launch": "2027-07-15",
+   "final_progress": 0,
+   "final_status": "WIP"
+  },
+  {
+   "project": "edit_pilot",
+   "name": "Decision read, about 12 months after launch",
+   "owner": "yasmine",
+   "department": "Marketing",
+   "launch": "2028-03-08",
+   "final_progress": 0,
+   "final_status": "WIP"
+  },
+  {
+   "project": "r3_national",
+   "name": "Decide national spend after the April geo readout",
+   "owner": "yasmine",
+   "department": "Marketing",
+   "launch": "2027-04-16",
+   "final_progress": 0,
+   "final_status": "Blocked"
+  },
+  {
+   "project": "data_case",
+   "name": "Orders and returns feed",
+   "owner": "michael",
+   "department": "Analytics",
+   "launch": "2027-05-14",
+   "final_progress": 0,
+   "final_status": "On Deck"
+  },
+  {
+   "project": "data_case",
+   "name": "Customer records joined to orders",
+   "owner": "michael",
+   "department": "Analytics",
+   "launch": "2027-06-28",
+   "final_progress": 0,
+   "final_status": "On Deck"
+  }
+ ],
+ "comments": [
+  {
+   "project": "r3_national",
+   "author": "yasmine",
+   "text": "Blocked: awaiting the April geo readout. More ads is on the list. It just isn't first.",
+   "at": "2027-02-09T11:40:00"
+  },
+  {
+   "project": "data_case",
+   "author": "laura",
+   "text": "Business case first. Good. Put it in the plan.",
+   "at": "2027-02-09T11:52:00"
+  },
+  {
+   "project": "box_rollout",
+   "author": "michael",
+   "text": "Estimate as of Feb 9. I built the estimates; Yasmine ranked them.",
+   "at": "2027-02-09T09:15:00"
+  },
+  {
+   "project": "society",
+   "author": "yasmine",
+   "text": "Biggest number, smallest 12-month value. Pilot first.",
+   "at": "2027-02-09T09:30:00"
+  }
+ ]
+}

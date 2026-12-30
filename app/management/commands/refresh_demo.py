@@ -127,6 +127,16 @@ class Command(BaseCommand):
         if opts.get('config'):
             with open(opts['config']) as f:
                 config = json.load(f)
+        if config.get('canon'):
+            # A canon company (OliviaTaylor): its actuals, projects and statuses follow the
+            # config's dated canon, never this command's own plan (app.demo_canon).
+            from app import demo_canon
+            if self.dry:
+                raise CommandError('--dry-run is not supported for a canon company; use seed_oliviataylor --dry-run.')
+            with transaction.atomic():
+                demo_canon.advance(self.company, config, self.today, stdout=self.stdout)
+            self.stdout.write(self.style.SUCCESS(f'{self.company.name} brought to its canon state for {self.today}.'))
+            return
         self.achievement = float(config.get('new_month_achievement', NEW_MONTH_ACHIEVEMENT))
         self.month_actuals = {k: Decimal(str(v)) for k, v in (config.get('month_actuals') or {}).items()}
 
