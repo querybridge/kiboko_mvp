@@ -261,6 +261,16 @@ def _add_months(year, month, n):
     return idx // 12, idx % 12 + 1
 
 
+def _budget_coverage(month_budgets):
+    """How much of a period has a budget: {'budget_state': 'none' | 'partial' | 'full',
+    'budget_months_set': n, 'budget_months_total': m}. Pages show "No budget set" and
+    no gap when there is none, and say so when only some months have one."""
+    total = len(month_budgets)
+    n = sum(1 for v in month_budgets if v)
+    return {'budget_state': 'none' if n == 0 else ('full' if n == total else 'partial'),
+            'budget_months_set': n, 'budget_months_total': total}
+
+
 def _goal_budget_for(year, month, vertical_id, company_id):
     qs = _scope_to(MonthlyGoal.objects.filter(month=date(year, month, 1)), vertical_id, company_id)
     agg = qs.aggregate(s=Sum('budget'))['s']
@@ -324,6 +334,7 @@ def _month_series(months, today, vertical_id, actuals, company_id, statuses=('WI
             'end_total': round(f_total + p_total, 2),
             'budget_total': budget_total,
             'delta': round(budget_total - (f_total + p_total), 2),
+            **_budget_coverage(budget),
         },
     }
 
@@ -375,6 +386,7 @@ def _daily_series(year, month, today, vertical_id, actuals, company_id, statuses
             'end_total': round(base + cp, 2),
             'budget_total': round(month_budget, 2),
             'delta': round(month_budget - (base + cp), 2),
+            **_budget_coverage([month_budget]),
         },
     }
 
@@ -674,6 +686,7 @@ def _build_chart_data(year, vertical_id=None, actuals=None, company_id=None):
                 'end_total': mtd_forecast_base_total + mtd_project_value_total,
                 'budget_total': mtd_budget_total,
                 'delta': mtd_budget_total - (mtd_forecast_base_total + mtd_project_value_total),
+                **_budget_coverage([monthly_budget]),
             },
         },
         'qtd': {
@@ -689,6 +702,7 @@ def _build_chart_data(year, vertical_id=None, actuals=None, company_id=None):
                 'end_total': qtd_forecast_base_total + qtd_project_value_total,
                 'budget_total': qtd_budget_total,
                 'delta': qtd_budget_total - (qtd_forecast_base_total + qtd_project_value_total),
+                **_budget_coverage(qtd_budget),
             },
         },
         'ytd': {
@@ -704,6 +718,7 @@ def _build_chart_data(year, vertical_id=None, actuals=None, company_id=None):
                 'end_total': ytd_forecast_base_total + ytd_project_value_total,
                 'budget_total': ytd_budget_total,
                 'delta': ytd_budget_total - (ytd_forecast_base_total + ytd_project_value_total),
+                **_budget_coverage(ytd_budget),
             },
         },
     }
@@ -829,7 +844,16 @@ def index(request):
         'performance_data': json.dumps(performance_data),
         'initiatives': initiatives,
         'initiatives_totals': initiatives_totals,
+        'can_set_budgets': _can_set_budgets(request.user),
     })
+
+
+def _can_set_budgets(user):
+    """True when the user may enter budgets for at least one business unit they can see."""
+    from business_unit.access import can_manage_goals, visible_bu_ids
+    ids = visible_bu_ids(user)
+    units = BusinessUnit.objects.all() if ids is None else BusinessUnit.objects.filter(id__in=ids)
+    return any(can_manage_goals(user, v) for v in units.select_related('company')[:200])
 
 
 # Short AEE element name shown as the tile's second line (e.g. "Attract").

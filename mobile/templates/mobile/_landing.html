@@ -26,6 +26,8 @@
     {% if show_closers and fc.closers_total and not fc.ahead %}<span><i class="sw sw-closers"></i>Could add {{ fc.closers_total|money }}</span>{% endif %}
     <span><i class="sw sw-budget"></i>Budget</span>
   </div>
+  {% elif fc.budget_partial %}
+  <p class="m-note">A budget is set for {{ fc.budget_months_set }} of {{ fc.budget_months_total }} months ({{ fc.budget|money }}), so there's no full gap to show. Budgets are set on the desktop under Goals.</p>
   {% else %}
   <p class="m-note">No budget is set for this period, so there's no gap to show. Budgets are set on the desktop under Goals.</p>
   {% endif %}

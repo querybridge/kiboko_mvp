@@ -488,7 +488,7 @@
                       <td><strong>Budget</strong></td>
                       <td class="text-right" id="summary-budget" style="color:#337ab7; font-weight:700"></td>
                     </tr>
-                    <tr>
+                    <tr id="summary-delta-row">
                       <td><strong>Delta to Budget</strong></td>
                       <td class="text-right" id="summary-delta"></td>
                     </tr>
@@ -845,8 +845,25 @@
       $('#summary-actual').text(fmtDollar(s.actual));
       $('#summary-forecast').text(fmtDollar(s.forecast));
       $('#summary-end-total').text(fmtDollar(s.end_total));
-      $('#summary-budget').text(fmtDollar(s.budget_total));
+      // No budget for the period: say so and show no gap. Part of the period
+      // budgeted: show what is set and no gap, since the gap would compare a full
+      // landing with a partial budget.
+      var state = s.budget_state || 'full';
+      var budgetEl = $('#summary-budget');
+      if (state === 'none') {
+        budgetEl.empty().css({color: '', 'font-weight': 400}).append(
+          {% if can_set_budgets %}$('<a>', {href: '{% url "app:edit_goals" %}', text: 'No budget set'}){% else %}$('<span>', {text: 'No budget set'}){% endif %}.css('color', '#888'));
+        $('#summary-delta-row').hide();
+        return;
+      }
+      budgetEl.css({color: '#337ab7', 'font-weight': 700}).text(fmtDollar(s.budget_total)
+        + (state === 'partial' ? ' (' + s.budget_months_set + ' of ' + s.budget_months_total + ' months)' : ''));
+      $('#summary-delta-row').show();
       var deltaEl = $('#summary-delta');
+      if (state === 'partial') {
+        deltaEl.text('Set every month to see the gap').removeClass('green red').css({color: '#888', 'font-weight': 400});
+        return;
+      }
       var met = (s.forecast + s.project_value) >= s.budget_total;
       var amt = '$' + Math.abs(s.delta).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
       // Shortfall (miss) shown in parentheses + red; surplus in green.

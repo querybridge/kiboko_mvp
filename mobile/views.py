@@ -239,7 +239,9 @@ def _forecast(request, key):
         'forecast_base': s['forecast'], 'project_value': s['project_value'],
         'gap': gap, 'ahead': gap <= 0, 'gap_abs': abs(gap),
         'pct_of_budget': pct(landing),
-        'has_budget': budget > 0,
+        'has_budget': budget > 0 and s.get('budget_state', 'full') == 'full',
+        'budget_partial': s.get('budget_state') == 'partial',
+        'budget_months_set': s.get('budget_months_set'), 'budget_months_total': s.get('budget_months_total'),
         # Landing bar segments as % of the bar's scale.
         'bar': {
             'actual': 100 * actual / scale,

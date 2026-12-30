@@ -705,7 +705,7 @@
               <dt>Expected attainment</dt><dd>Capability to complete (Fully 100%, Mostly 85%, Stretch 65%, New capability 40%, Not capable 20%) &times; target plausibility. Used to discount a project's value in the forecast and in the estimator's expected value.</dd>
               <dt>Project Value Add</dt><dd>For each launching project, daily uplift = annual value &divide; 365, starting at its go-live and rising evenly to full over its ramp days, then discounted by expected attainment (capability to complete &times; target plausibility, as in the estimator's expected value). Summed across projects. Forward periods include On Deck projects.</dd>
               <dt>Prorated Projected Value</dt><dd>Trending Forecast + Project Value Add.</dd>
-              <dt>Delta to Budget</dt><dd>Budget &minus; Prorated Projected Value. Shown green when the projection <strong>beats</strong> budget; a shortfall shows in red parentheses.</dd>
+              <dt>Delta to Budget</dt><dd>Where a period has no budget, the dashboard says <strong>No budget set</strong> and shows no delta; where only some of its months have one, it shows the budget with how many months are set, and no delta until every month is set. Otherwise: Budget &minus; Prorated Projected Value. Shown green when the projection <strong>beats</strong> budget; a shortfall shows in red parentheses.</dd>
               <dt>Avg Progress (Projects)</dt><dd>Mean of <code>progress</code> across the project's Actions.</dd>
               <dt>Total Project Value</dt><dd>The project's estimated annual value (from the Impact Estimator).</dd>
               <dt>Performance Sales</dt><dd>Sum of <code>DailyActual.revenue</code> for the period.</dd>
